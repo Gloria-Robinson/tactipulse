@@ -56,13 +56,13 @@ Securing the core completes the arena. Failing the timer or losing all energy en
 
 The booth operator can reset the experience immediately for the next visitor. The core game and leaderboard are designed to work without a continuous internet connection.
 
-## Controls
+## Current playable controls
 
-The final browser control scheme will remain small and visible on the welcome screen:
+- **Move:** `WASD` or arrow keys
+- **Aim:** mouse
+- **Fire:** left mouse button, `Space`, or `F`
 
-- **Move:** keyboard directional controls
-- **Parry/interact:** one action key
-- **Pause:** one menu key
+The operative stays inside the arena and cannot pass through the three authored cover volumes. Hostiles patrol, face their travel or firing direction, stop shooting when cover blocks line of sight, and fire red projectiles when the player is exposed. Player and hostile projectiles collide with cover. Entering the red projected hazard drains suit energy continuously. After all hostiles are eliminated, reach the green extraction core to finish the arena.
 
 Gamepad input may be added after keyboard play is stable. Mobile touch controls are not part of the first hackathon scope.
 
@@ -143,7 +143,7 @@ Using Rider and JetBrains Air is part of the documented hackathon workflow; it d
 
 ## Project status
 
-TactiPulse is in pre-production. The Unity 6.6 2D URP project, Web module, Unity Cloud project, Git repository, core concept, scoring evidence model, and visual direction have been prepared. Gameplay implementation has not started yet.
+TactiPulse now has a playable first arena vertical slice in Unity. It includes the approved top-down sci-fi arena, an operative, three moving hostile soldiers, cover-aware targeting and projectiles, hit markers, muzzle/impact feedback, a damaging red hazard, suit energy, and a green extraction objective. The current slice is the implementation baseline for team testing and fine-tuning; Preview/Execute state management, scoring, parry timing, and the full three-arena run remain roadmap work.
 
 ## Getting started
 
@@ -168,22 +168,63 @@ TactiPulse is in pre-production. The Unity 6.6 2D URP project, Web module, Unity
 3. Select **Projects → Add/Open**.
 4. Choose the `TactiPulse` directory inside the repository.
 5. Allow Unity to import packages and create its local generated directories.
+6. Open `Assets/Scenes/TactiPulseArena3D.unity` and press **Play**.
 
 `Library`, `Temp`, `Logs`, build output, and IDE-generated files must not be committed.
 
-## Repository structure
+### How teammates connect this Unity project
+
+The Unity project is not transferred through a special Unity file. The shared project is the `TactiPulse/` directory stored in Git.
+
+1. Install the exact Unity Editor version listed in `TactiPulse/ProjectSettings/ProjectVersion.txt` (`6000.6.12f1`).
+2. Clone this repository, or run `git pull --rebase origin main` if it is already cloned.
+3. In Unity Hub choose **Add/Open project from disk** and select the repository's `TactiPulse` directory—not the repository root and not a newly created blank project.
+4. Let Unity regenerate `Library`, `Temp`, and local IDE files.
+5. Open `Assets/Scenes/TactiPulseArena3D.unity`.
+
+Do not create three separate Unity projects and copy assets between them. All three developers work from clones of the same Git repository. Scenes, scripts, project-owned art, required settings, and every matching `.meta` file are committed. Generated folders and the original downloaded asset-pack ZIPs remain local.
+
+Unity Cloud is optional for editor services. If a teammate has access to the **TactiPulse Studio** organization, they can sign into Unity Hub with the invited Unity account and connect the opened project to the existing cloud project. Git remains the source of truth for code and assets; creating a new personal Unity Cloud project is not required.
+
+## Repository structure and module ownership
 
 ```text
 tactipulse/
 ├── TactiPulse/
-│   ├── Assets/              # Scenes, scripts, art, audio, UI, and game assets
-│   ├── Packages/            # Unity package manifest and lock file
-│   └── ProjectSettings/     # Shared Unity project configuration
+│   ├── Assets/
+│   │   ├── Scenes/
+│   │   │   ├── TactiPulseArena3D.unity      # Current playable arena
+│   │   │   └── TactiPulsePrototype.unity    # Earlier prototype scene
+│   │   └── TactiPulse/
+│   │       ├── Design/                      # Target image and resource plan
+│   │       ├── Editor/                      # Scene builder/editor tooling
+│   │       ├── Resources/
+│   │       │   ├── Art/                     # Arena, soldiers, hazard, extraction
+│   │       │   ├── Characters/              # Focused character source assets
+│   │       │   ├── Fonts/                   # HUD font and license
+│   │       │   └── SciFiKit/                # Focused CC0 arena asset subset
+│   │       ├── Scripts/
+│   │       │   ├── Core/                    # Arena configuration and run orchestration
+│   │       │   ├── Combat/                  # Damage, collision, AI and projectile rules
+│   │       │   ├── Presentation/            # HUD, colors, sprites and effects
+│   │       │   └── TactiPulseArena3D.cs     # Runtime coordinator being reduced during migration
+│   │       └── ThirdParty/                   # Preserved third-party licenses
+│   ├── Packages/                            # Unity package manifest and lock file
+│   └── ProjectSettings/                     # Shared Unity project configuration
 ├── docs/
-│   └── ART_DIRECTION.md     # Visual system and Unity implementation direction
+│   ├── ART_DIRECTION.md                     # Visual system
+│   └── TEAM_MODULES.md                      # Three-person ownership and workflow
 ├── .gitignore
 └── README.md
 ```
+
+The runtime interface is deliberately divided into three modules:
+
+1. **Core / Arena** owns scene lifecycle, arena configuration, objective state, spawn positions, and run flow.
+2. **Combat / AI** owns player movement rules, enemy patrol and targeting, damage, cover collision, hazards, and projectiles.
+3. **Presentation / UX** owns arena art, characters, HUD, reticle/hit marker, VFX, animation feedback, resolution, and readability.
+
+Detailed ownership, test expectations, and safe hand-off rules are in [docs/TEAM_MODULES.md](docs/TEAM_MODULES.md).
 
 ## Collaboration
 
@@ -197,16 +238,26 @@ git pull --rebase origin main
 
 Use focused commits, do not commit generated Unity folders, and confirm that the project opens without console errors before pushing. Never commit passwords, access tokens, private email messages, or the creator's permission record to a public repository unless publication was explicitly authorized.
 
+With three developers, each person should work on a short-lived branch from `main`:
+
+```bash
+git switch main
+git pull --rebase origin main
+git switch -c feature/<module>-<change>
+```
+
+Prefer one module per branch. Avoid having two people edit the same Unity scene simultaneously because `.unity` YAML conflicts are difficult to review. Before handing off, commit the asset and its `.meta` file together, document how to test the change, and open a pull request rather than pushing unfinished work directly over another person's branch.
+
 ## Scope and roadmap
 
 - [x] Configure the Unity project and browser build module
 - [x] Establish the gameplay concept and visual direction
 - [x] Define evidence-based results and deterministic titles
 - [ ] Create the reusable visual tokens, HUD prefabs, and screen transitions
-- [ ] Implement player movement, energy, damage, and reset behavior
+- [x] Implement initial player movement, energy, damage, and reset behavior
 - [ ] Implement Preview and Execute state management
 - [ ] Build the three arena challenges
-- [ ] Add parry timing, hazards, emitters, cover, and risk pickups
+- [ ] Add parry timing and emitters; initial hazards and cover are playable
 - [ ] Add scoring, run statistics, and performance-title rules
 - [ ] Add the offline local leaderboard and booth reset flow
 - [ ] Add visual effects, sound feedback, and accessibility settings

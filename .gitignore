@@ -36,6 +36,13 @@ crashlytics-build.properties
 *.aab
 *.unitypackage
 
+# Local source downloads. The redistributable subset used by the game lives
+# under TactiPulse/Assets/TactiPulse/Resources with its license metadata.
+/Modular SciFi MegaKit[[]Standard].zip
+/Modular SciFi MegaKit[[]Standard]/
+/Universal Base Characters[[]Standard].zip
+/Universal Base Characters[[]Standard]/
+
 # macOS
 .DS_Store
 ._*

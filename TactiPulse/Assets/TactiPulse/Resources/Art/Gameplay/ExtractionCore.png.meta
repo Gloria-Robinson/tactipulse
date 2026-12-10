@@ -1,0 +1,1510 @@
+fileFormatVersion: 2
+guid: ebc584cd843a54f81994593d6e71dc75
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 5061339554463493698
+    second: ExtractionCore_0
+  - first:
+      213: -3107651121972676622
+    second: ExtractionCore_1
+  - first:
+      213: 5857694227233917010
+    second: ExtractionCore_2
+  - first:
+      213: -6554822307081078665
+    second: ExtractionCore_3
+  - first:
+      213: 5295294469835379183
+    second: ExtractionCore_4
+  - first:
+      213: -5157983073383623715
+    second: ExtractionCore_5
+  - first:
+      213: 5367500672849419519
+    second: ExtractionCore_6
+  - first:
+      213: -2069417786745670668
+    second: ExtractionCore_7
+  - first:
+      213: -1849539704473042231
+    second: ExtractionCore_8
+  - first:
+      213: 2172416620122945919
+    second: ExtractionCore_9
+  - first:
+      213: -5051125120407892894
+    second: ExtractionCore_10
+  - first:
+      213: -8146937837706310904
+    second: ExtractionCore_11
+  - first:
+      213: 4331078638829152161
+    second: ExtractionCore_12
+  - first:
+      213: -7489285018336556442
+    second: ExtractionCore_13
+  - first:
+      213: -3235913214592513476
+    second: ExtractionCore_14
+  - first:
+      213: -1749905516329945567
+    second: ExtractionCore_15
+  - first:
+      213: -2410287372633257345
+    second: ExtractionCore_16
+  - first:
+      213: 8628746457022510029
+    second: ExtractionCore_17
+  - first:
+      213: 5660322488077000857
+    second: ExtractionCore_18
+  - first:
+      213: -6650292075609107889
+    second: ExtractionCore_19
+  - first:
+      213: -6989702977400588359
+    second: ExtractionCore_20
+  - first:
+      213: -6433776145493742821
+    second: ExtractionCore_21
+  - first:
+      213: 4922150269432474170
+    second: ExtractionCore_22
+  - first:
+      213: 8958099972252067852
+    second: ExtractionCore_23
+  - first:
+      213: -6885900676577849422
+    second: ExtractionCore_24
+  - first:
+      213: -8599375588273281646
+    second: ExtractionCore_25
+  - first:
+      213: -9160151319296135160
+    second: ExtractionCore_26
+  - first:
+      213: 9150564788521780477
+    second: ExtractionCore_27
+  - first:
+      213: 2090432973131568732
+    second: ExtractionCore_28
+  - first:
+      213: 9079148834683887530
+    second: ExtractionCore_29
+  - first:
+      213: 2970142569427060594
+    second: ExtractionCore_30
+  - first:
+      213: 824692808435117258
+    second: ExtractionCore_31
+  - first:
+      213: -7040707004522251749
+    second: ExtractionCore_32
+  - first:
+      213: 7282468056130871808
+    second: ExtractionCore_33
+  - first:
+      213: 2622347741943567023
+    second: ExtractionCore_34
+  - first:
+      213: 8317559186524524401
+    second: ExtractionCore_35
+  - first:
+      213: -7514555615287754736
+    second: ExtractionCore_36
+  - first:
+      213: -2304338854868788672
+    second: ExtractionCore_37
+  - first:
+      213: 2226405412448499087
+    second: ExtractionCore_38
+  - first:
+      213: 7715662013985958381
+    second: ExtractionCore_39
+  - first:
+      213: 3052628985657707425
+    second: ExtractionCore_40
+  - first:
+      213: 5479487540017094740
+    second: ExtractionCore_41
+  - first:
+      213: -7279872605795814359
+    second: ExtractionCore_42
+  - first:
+      213: 6567445792734928949
+    second: ExtractionCore_43
+  - first:
+      213: -6737606423849833478
+    second: ExtractionCore_44
+  - first:
+      213: -1917044109173077060
+    second: ExtractionCore_45
+  - first:
+      213: 3060002690454945808
+    second: ExtractionCore_46
+  - first:
+      213: -1653042296447442807
+    second: ExtractionCore_47
+  - first:
+      213: -8791491868662258176
+    second: ExtractionCore_48
+  - first:
+      213: -5834422975185384069
+    second: ExtractionCore_49
+  - first:
+      213: 7311005723963383964
+    second: ExtractionCore_50
+  - first:
+      213: 5851208353531785883
+    second: ExtractionCore_51
+  - first:
+      213: 7363489433638782336
+    second: ExtractionCore_52
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: ExtractionCore_0
+      rect:
+        serializedVersion: 2
+        x: 165
+        y: 1189
+        width: 30
+        height: 33
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 24e2e67328d7d3640800000000000000
+      internalID: 5061339554463493698
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_1
+      rect:
+        serializedVersion: 2
+        x: 474
+        y: 1207
+        width: 76
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2f779f405c76fd4d0800000000000000
+      internalID: -3107651121972676622
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_2
+      rect:
+        serializedVersion: 2
+        x: 553
+        y: 1213
+        width: 27
+        height: 23
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 25842214dd5ba4150800000000000000
+      internalID: 5857694227233917010
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_3
+      rect:
+        serializedVersion: 2
+        x: 577
+        y: 1156
+        width: 33
+        height: 71
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 77830a437d79805a0800000000000000
+      internalID: -6554822307081078665
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_4
+      rect:
+        serializedVersion: 2
+        x: 643
+        y: 1197
+        width: 17
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fe1d0afb34aac7940800000000000000
+      internalID: 5295294469835379183
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_5
+      rect:
+        serializedVersion: 2
+        x: 671
+        y: 1205
+        width: 22
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dd3dd7119b92b68b0800000000000000
+      internalID: -5157983073383623715
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_6
+      rect:
+        serializedVersion: 2
+        x: 723
+        y: 1207
+        width: 18
+        height: 39
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ffc1cd87c613d7a40800000000000000
+      internalID: 5367500672849419519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_7
+      rect:
+        serializedVersion: 2
+        x: 906
+        y: 1205
+        width: 130
+        height: 41
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4f33629bc73f743e0800000000000000
+      internalID: -2069417786745670668
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_8
+      rect:
+        serializedVersion: 2
+        x: 1011
+        y: 1205
+        width: 9
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9c247e4207d1556e0800000000000000
+      internalID: -1849539704473042231
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_9
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 0
+        width: 1243
+        height: 1211
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f793592f769f52e10800000000000000
+      internalID: 2172416620122945919
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_10
+      rect:
+        serializedVersion: 2
+        x: 201
+        y: 1197
+        width: 7
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 26c090a077cc6e9b0800000000000000
+      internalID: -5051125120407892894
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_11
+      rect:
+        serializedVersion: 2
+        x: 611
+        y: 1197
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 80b8350733340fe80800000000000000
+      internalID: -8146937837706310904
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_12
+      rect:
+        serializedVersion: 2
+        x: 625
+        y: 1157
+        width: 41
+        height: 43
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1a7a1b133151b1c30800000000000000
+      internalID: 4331078638829152161
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_13
+      rect:
+        serializedVersion: 2
+        x: 709
+        y: 1190
+        width: 6
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 66a056ca4f6b01890800000000000000
+      internalID: -7489285018336556442
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_14
+      rect:
+        serializedVersion: 2
+        x: 754
+        y: 1197
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c3a8830731ab713d0800000000000000
+      internalID: -3235913214592513476
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_15
+      rect:
+        serializedVersion: 2
+        x: 291
+        y: 1181
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 12638ac443617b7e0800000000000000
+      internalID: -1749905516329945567
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_16
+      rect:
+        serializedVersion: 2
+        x: 711
+        y: 1187
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f7ac593a760fc8ed0800000000000000
+      internalID: -2410287372633257345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_17
+      rect:
+        serializedVersion: 2
+        x: 1051
+        y: 1173
+        width: 9
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dc3bcb38f277fb770800000000000000
+      internalID: 8628746457022510029
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_18
+      rect:
+        serializedVersion: 2
+        x: 1093
+        y: 1156
+        width: 19
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9902cff20518d8e40800000000000000
+      internalID: 5660322488077000857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_19
+      rect:
+        serializedVersion: 2
+        x: 185
+        y: 1158
+        width: 8
+        height: 18
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f4259bc879a65b3a0800000000000000
+      internalID: -6650292075609107889
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_20
+      rect:
+        serializedVersion: 2
+        x: 325
+        y: 1167
+        width: 12
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 9b73c82dc269ffe90800000000000000
+      internalID: -6989702977400588359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_21
+      rect:
+        serializedVersion: 2
+        x: 561
+        y: 1133
+        width: 17
+        height: 29
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1ba67beea2a6b6a0800000000000000
+      internalID: -6433776145493742821
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_22
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 1004
+        width: 5
+        height: 60
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a3aad94679dfe4440800000000000000
+      internalID: 4922150269432474170
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_23
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 931
+        width: 45
+        height: 126
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c0865847670915c70800000000000000
+      internalID: 8958099972252067852
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_24
+      rect:
+        serializedVersion: 2
+        x: 63
+        y: 964
+        width: 6
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2bf84f551dd5070a0800000000000000
+      internalID: -6885900676577849422
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_25
+      rect:
+        serializedVersion: 2
+        x: 1165
+        y: 956
+        width: 8
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2952ec2c671e8a880800000000000000
+      internalID: -8599375588273281646
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_26
+      rect:
+        serializedVersion: 2
+        x: 1172
+        y: 929
+        width: 7
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 800378c58ea90e080800000000000000
+      internalID: -9160151319296135160
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_27
+      rect:
+        serializedVersion: 2
+        x: 1155
+        y: 917
+        width: 16
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df4c90281365dfe70800000000000000
+      internalID: 9150564788521780477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_28
+      rect:
+        serializedVersion: 2
+        x: 1168
+        y: 917
+        width: 7
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c565546a6b5b20d10800000000000000
+      internalID: 2090432973131568732
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_29
+      rect:
+        serializedVersion: 2
+        x: 1157
+        y: 867
+        width: 14
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: aaf1c3203cd9ffd70800000000000000
+      internalID: 9079148834683887530
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_30
+      rect:
+        serializedVersion: 2
+        x: 24
+        y: 773
+        width: 7
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 27747fe2ee0183920800000000000000
+      internalID: 2970142569427060594
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_31
+      rect:
+        serializedVersion: 2
+        x: 50
+        y: 779
+        width: 9
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: acc28976db5e17b00800000000000000
+      internalID: 824692808435117258
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_32
+      rect:
+        serializedVersion: 2
+        x: 34
+        y: 680
+        width: 13
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b1ab8db58426a4e90800000000000000
+      internalID: -7040707004522251749
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_33
+      rect:
+        serializedVersion: 2
+        x: 40
+        y: 652
+        width: 14
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0026fc5ec16801560800000000000000
+      internalID: 7282468056130871808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_34
+      rect:
+        serializedVersion: 2
+        x: 1173
+        y: 650
+        width: 8
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fa21814a063746420800000000000000
+      internalID: 2622347741943567023
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_35
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 517
+        width: 5
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 17fc4170308ed6370800000000000000
+      internalID: 8317559186524524401
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_36
+      rect:
+        serializedVersion: 2
+        x: 66
+        y: 404
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0104bd15b7fe6b790800000000000000
+      internalID: -7514555615287754736
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_37
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 401
+        width: 7
+        height: 9
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 04a5a6935085500e0800000000000000
+      internalID: -2304338854868788672
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_38
+      rect:
+        serializedVersion: 2
+        x: 1163
+        y: 389
+        width: 6
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f85fff63de7c5ee10800000000000000
+      internalID: 2226405412448499087
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_39
+      rect:
+        serializedVersion: 2
+        x: 62
+        y: 360
+        width: 17
+        height: 27
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de9ab9ee8b9831b60800000000000000
+      internalID: 7715662013985958381
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_40
+      rect:
+        serializedVersion: 2
+        x: 1204
+        y: 288
+        width: 9
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1ab403193ed1d5a20800000000000000
+      internalID: 3052628985657707425
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_41
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 231
+        width: 6
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 450e5e5d2ec0b0c40800000000000000
+      internalID: 5479487540017094740
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_42
+      rect:
+        serializedVersion: 2
+        x: 48
+        y: 205
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 92471797f62b8fa90800000000000000
+      internalID: -7279872605795814359
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_43
+      rect:
+        serializedVersion: 2
+        x: 1165
+        y: 184
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53069951721442b50800000000000000
+      internalID: 6567445792734928949
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_44
+      rect:
+        serializedVersion: 2
+        x: 261
+        y: 85
+        width: 15
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: afb6a06a7a63f72a0800000000000000
+      internalID: -6737606423849833478
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_45
+      rect:
+        serializedVersion: 2
+        x: 279
+        y: 89
+        width: 28
+        height: 38
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cbbcbf52a8a4565e0800000000000000
+      internalID: -1917044109173077060
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_46
+      rect:
+        serializedVersion: 2
+        x: 538
+        y: 89
+        width: 6
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0108e400c30577a20800000000000000
+      internalID: 3060002690454945808
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_47
+      rect:
+        serializedVersion: 2
+        x: 603
+        y: 79
+        width: 11
+        height: 32
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 980ed812ac63f09e0800000000000000
+      internalID: -1653042296447442807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_48
+      rect:
+        serializedVersion: 2
+        x: 607
+        y: 91
+        width: 11
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 006a6aa89b85ef580800000000000000
+      internalID: -8791491868662258176
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_49
+      rect:
+        serializedVersion: 2
+        x: 215
+        y: 39
+        width: 9
+        height: 17
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b7d82b65737f70fa0800000000000000
+      internalID: -5834422975185384069
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_50
+      rect:
+        serializedVersion: 2
+        x: 979
+        y: 31
+        width: 7
+        height: 11
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c906fa778f8e57560800000000000000
+      internalID: 7311005723963383964
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_51
+      rect:
+        serializedVersion: 2
+        x: 207
+        y: 15
+        width: 21
+        height: 19
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: b927f0b1ffaa33150800000000000000
+      internalID: 5851208353531785883
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ExtractionCore_52
+      rect:
+        serializedVersion: 2
+        x: 705
+        y: 22
+        width: 7
+        height: 12
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 085c16f50ae503660800000000000000
+      internalID: 7363489433638782336
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      ExtractionCore_0: 5061339554463493698
+      ExtractionCore_1: -3107651121972676622
+      ExtractionCore_10: -5051125120407892894
+      ExtractionCore_11: -8146937837706310904
+      ExtractionCore_12: 4331078638829152161
+      ExtractionCore_13: -7489285018336556442
+      ExtractionCore_14: -3235913214592513476
+      ExtractionCore_15: -1749905516329945567
+      ExtractionCore_16: -2410287372633257345
+      ExtractionCore_17: 8628746457022510029
+      ExtractionCore_18: 5660322488077000857
+      ExtractionCore_19: -6650292075609107889
+      ExtractionCore_2: 5857694227233917010
+      ExtractionCore_20: -6989702977400588359
+      ExtractionCore_21: -6433776145493742821
+      ExtractionCore_22: 4922150269432474170
+      ExtractionCore_23: 8958099972252067852
+      ExtractionCore_24: -6885900676577849422
+      ExtractionCore_25: -8599375588273281646
+      ExtractionCore_26: -9160151319296135160
+      ExtractionCore_27: 9150564788521780477
+      ExtractionCore_28: 2090432973131568732
+      ExtractionCore_29: 9079148834683887530
+      ExtractionCore_3: -6554822307081078665
+      ExtractionCore_30: 2970142569427060594
+      ExtractionCore_31: 824692808435117258
+      ExtractionCore_32: -7040707004522251749
+      ExtractionCore_33: 7282468056130871808
+      ExtractionCore_34: 2622347741943567023
+      ExtractionCore_35: 8317559186524524401
+      ExtractionCore_36: -7514555615287754736
+      ExtractionCore_37: -2304338854868788672
+      ExtractionCore_38: 2226405412448499087
+      ExtractionCore_39: 7715662013985958381
+      ExtractionCore_4: 5295294469835379183
+      ExtractionCore_40: 3052628985657707425
+      ExtractionCore_41: 5479487540017094740
+      ExtractionCore_42: -7279872605795814359
+      ExtractionCore_43: 6567445792734928949
+      ExtractionCore_44: -6737606423849833478
+      ExtractionCore_45: -1917044109173077060
+      ExtractionCore_46: 3060002690454945808
+      ExtractionCore_47: -1653042296447442807
+      ExtractionCore_48: -8791491868662258176
+      ExtractionCore_49: -5834422975185384069
+      ExtractionCore_5: -5157983073383623715
+      ExtractionCore_50: 7311005723963383964
+      ExtractionCore_51: 5851208353531785883
+      ExtractionCore_52: 7363489433638782336
+      ExtractionCore_6: 5367500672849419519
+      ExtractionCore_7: -2069417786745670668
+      ExtractionCore_8: -1849539704473042231
+      ExtractionCore_9: 2172416620122945919
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
