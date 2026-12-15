@@ -1,0 +1,311 @@
+using System.Collections.Generic;
+using NUnit.Framework;
+using TactiPulse.Combat;
+using TactiPulse.Core;
+using UnityEngine;
+
+namespace TactiPulse.Tests
+{
+    public sealed class RunClockTests
+    {
+        [Test]
+        public void Preview_HandsOver_ToExecute_WithFullExecuteBudget()
+        {
+            var clock = new TactiPulseRunClock(3f, 40f);
+            clock.Tick(2.9f, false, false);
+            Assert.AreEqual(RunPhase.Preview, clock.Phase);
+            clock.Tick(0.2f, false, false);
+            Assert.AreEqual(RunPhase.Execute, clock.Phase);
+            Assert.AreEqual(40f, clock.TimeRemaining, 1e-4f);
+        }
+
+        [Test]
+        public void Extraction_And_Death_AreIgnored_DuringPreview()
+        {
+            var clock = new TactiPulseRunClock(3f, 40f);
+            clock.Tick(0.1f, true, true);
+            Assert.AreEqual(RunPhase.Preview, clock.Phase);
+            Assert.AreEqual(RunOutcome.None, clock.Outcome);
+        }
+
+        // Outcome passed as int: the enum is internal and test methods are public.
+        [TestCase(true, false, (int)RunOutcome.Extracted)]
+        [TestCase(false, true, (int)RunOutcome.EnergyDepleted)]
+        [TestCase(true, true, (int)RunOutcome.Extracted)]
+        public void Execute_Ends_WithExpectedOutcome(bool extracted, bool depleted, int expectedOutcome)
+        {
+            var expected = (RunOutcome)expectedOutcome;
+            var clock = new TactiPulseRunClock(0.1f, 40f);
+            clock.Tick(0.2f, false, false);
+            clock.Tick(1f, extracted, depleted);
+            Assert.AreEqual(RunPhase.Results, clock.Phase);
+            Assert.AreEqual(expected, clock.Outcome);
+        }
+
+        [Test]
+        public void Timer_RunningOut_EndsWithTimeExpired_AndClampsToZero()
+        {
+            var clock = new TactiPulseRunClock(0.1f, 5f);
+            clock.Tick(0.2f, false, false);
+            clock.Tick(6f, false, false);
+            Assert.AreEqual(RunOutcome.TimeExpired, clock.Outcome);
+            Assert.AreEqual(0f, clock.TimeRemaining);
+        }
+
+        [Test]
+        public void Results_IsTerminal_UntilRestart()
+        {
+            var clock = new TactiPulseRunClock(0.1f, 5f);
+            clock.Tick(0.2f, false, false);
+            clock.Tick(0.1f, true, false);
+            clock.Tick(10f, false, true);
+            Assert.AreEqual(RunOutcome.Extracted, clock.Outcome);
+            clock.Restart(2f, 30f);
+            Assert.AreEqual(RunPhase.Preview, clock.Phase);
+            Assert.AreEqual(RunOutcome.None, clock.Outcome);
+            Assert.AreEqual(2f, clock.TimeRemaining);
+        }
+    }
+
+    public sealed class ScoringTests
+    {
+        [Test]
+        public void EmptyRun_ScoresZero()
+        {
+            Assert.AreEqual(0, TactiPulseScoreRules.Score(new RunStats()));
+        }
+
+        [Test]
+        public void Score_SumsEveryDocumentedComponent()
+        {
+            var stats = new RunStats
+            {
+                CoresSecured = 2, TimeRemainingBanked = 12.9f, HostilesEliminated = 3, TurretsDisabled = 1,
+                PerfectParries = 2, NoDamageArenas = 1, EnergyLost = 10f
+            };
+            var expected = 2 * TactiPulseScoreRules.CoreSecured + 12 * TactiPulseScoreRules.PerSecondRemaining
+                           + 3 * TactiPulseScoreRules.HostileEliminated + TactiPulseScoreRules.TurretDisabled
+                           + 2 * TactiPulseScoreRules.PerfectParry + TactiPulseScoreRules.NoDamageArena
+                           - 10 * (int)TactiPulseScoreRules.PenaltyPerEnergyLost;
+            Assert.AreEqual(expected, TactiPulseScoreRules.Score(stats));
+        }
+
+        [Test]
+        public void Penalties_NeverDriveScoreBelowZero()
+        {
+            Assert.AreEqual(0, TactiPulseScoreRules.Score(new RunStats { EnergyLost = 500f }));
+        }
+
+        [Test]
+        public void DifficultyMultiplier_ScalesTheTotal()
+        {
+            var stats = new RunStats { CoresSecured = 1 };
+            Assert.AreEqual(1500, TactiPulseScoreRules.Score(stats, 1.5f));
+        }
+
+        [Test]
+        public void Streak_GrowsBonus_AndBreaksOnHit()
+        {
+            var stats = new RunStats();
+            stats.RegisterStreakAction();   // streak 1: +0
+            stats.RegisterStreakAction();   // streak 2: +25
+            stats.RegisterStreakAction();   // streak 3: +50
+            Assert.AreEqual(3 * TactiPulseScoreRules.StreakStepBonus, stats.StreakBonus);
+            stats.BreakStreak();
+            Assert.AreEqual(0, stats.Streak);
+            Assert.AreEqual(3, stats.BestStreak);
+        }
+
+        [Test]
+        public void Streak_IsCapped()
+        {
+            var stats = new RunStats();
+            for (var i = 0; i < 50; i++) stats.RegisterStreakAction();
+            Assert.AreEqual(TactiPulseScoreRules.StreakCap, stats.Streak);
+        }
+    }
+
+    public sealed class TitleTests
+    {
+        private const int Arenas = 3;
+
+        [Test]
+        public void FlawlessFullClear_IsUntouchable()
+        {
+            var title = TactiPulseTitles.For(new RunStats { CoresSecured = 3 }, Arenas);
+            Assert.AreEqual("UNTOUCHABLE", title.Name);
+        }
+
+        [Test]
+        public void FullClear_WithLowDamage_IsClutchArchitect()
+        {
+            var title = TactiPulseTitles.For(new RunStats { CoresSecured = 3, HitsTaken = 2, EnergyLost = 25f }, Arenas);
+            Assert.AreEqual("CLUTCH ARCHITECT", title.Name);
+        }
+
+        [Test]
+        public void RuleOrder_PrefersParrySpecialist_OverCoreRunner()
+        {
+            var title = TactiPulseTitles.For(new RunStats { CoresSecured = 3, EnergyLost = 80f, PerfectParries = 6 }, Arenas);
+            Assert.AreEqual("PARRY SPECIALIST", title.Name);
+        }
+
+        [Test]
+        public void EveryRun_GetsATitle_WithEvidence()
+        {
+            var title = TactiPulseTitles.For(new RunStats(), Arenas);
+            Assert.AreEqual("RECRUIT", title.Name);
+            Assert.IsNotEmpty(title.Evidence);
+        }
+    }
+
+    public sealed class LeaderboardTests
+    {
+        private static LeaderboardEntry Entry(string name, int score, int cores = 3, long time = 0) =>
+            new() { Nickname = name, Score = score, Cores = cores, Timestamp = time };
+
+        [Test]
+        public void Submit_RanksByScore_AndReportsPointsToNextRank()
+        {
+            var board = new List<LeaderboardEntry> { Entry("A", 5000), Entry("B", 3000) };
+            var rank = TactiPulseLeaderboard.Submit(board, Entry("C", 4000), out var points);
+            Assert.AreEqual(2, rank);
+            Assert.AreEqual(1001, points);
+        }
+
+        [Test]
+        public void FirstPlace_NeedsZeroPoints()
+        {
+            var board = new List<LeaderboardEntry> { Entry("A", 100) };
+            Assert.AreEqual(1, TactiPulseLeaderboard.Submit(board, Entry("B", 900), out var points));
+            Assert.AreEqual(0, points);
+        }
+
+        [Test]
+        public void Ties_BreakOnCores_ThenEarlierRun()
+        {
+            var board = new List<LeaderboardEntry> { Entry("Early", 1000, 2, time: 1) };
+            Assert.AreEqual(1, TactiPulseLeaderboard.Submit(board, Entry("MoreCores", 1000, 3, time: 5), out _));
+            Assert.AreEqual(3, TactiPulseLeaderboard.Submit(board, Entry("Late", 1000, 2, time: 9), out var points));
+            Assert.AreEqual(1, points);
+        }
+
+        [Test]
+        public void Board_KeepsTopTen_ButStillRanksLowerRuns()
+        {
+            var board = new List<LeaderboardEntry>();
+            for (var i = 0; i < TactiPulseLeaderboard.MaxEntries; i++)
+                TactiPulseLeaderboard.Submit(board, Entry($"P{i}", 1000 + i * 100), out _);
+            var rank = TactiPulseLeaderboard.Submit(board, Entry("Low", 10), out var points);
+            Assert.AreEqual(TactiPulseLeaderboard.MaxEntries + 1, rank);
+            Assert.AreEqual(991, points);
+            Assert.AreEqual(TactiPulseLeaderboard.MaxEntries, board.Count);
+        }
+    }
+
+    public sealed class DifficultyTests
+    {
+        [Test]
+        public void EveryDifficulty_KeepsTheRun_UnderThreeMinutes()
+        {
+            foreach (var profile in DifficultyProfile.All)
+                Assert.Less(profile.MaxRunSeconds(), 180f, profile.Label);
+        }
+
+        [Test]
+        public void Difficulties_AreOrdered_FromEasiestToHardest()
+        {
+            var all = DifficultyProfile.All;
+            for (var i = 1; i < all.Length; i++)
+            {
+                Assert.Less(all[i].PreviewScale, all[i - 1].PreviewScale);
+                Assert.Less(all[i].FireIntervalScale, all[i - 1].FireIntervalScale);
+                Assert.Greater(all[i].DamageScale, all[i - 1].DamageScale);
+                Assert.Greater(all[i].ScoreMultiplier, all[i - 1].ScoreMultiplier);
+            }
+        }
+    }
+
+    public sealed class ArenaStageTests
+    {
+        [Test]
+        public void Arenas_GetHarder_InOrder()
+        {
+            var stages = TactiPulseArenaStages.All;
+            Assert.AreEqual(3, stages.Length);
+            for (var i = 1; i < stages.Length; i++)
+            {
+                Assert.LessOrEqual(stages[i].PreviewSeconds, stages[i - 1].PreviewSeconds);
+                Assert.Less(stages[i].EnemyFireInterval, stages[i - 1].EnemyFireInterval);
+                Assert.GreaterOrEqual(stages[i].Enemies.Length, stages[i - 1].Enemies.Length);
+            }
+        }
+
+        [Test]
+        public void SpawnPoints_And_Mines_AreInsideThePlayableDeck()
+        {
+            foreach (var stage in TactiPulseArenaStages.All)
+            {
+                foreach (var enemy in stage.Enemies)
+                    foreach (var point in enemy.Patrol)
+                        AssertInsideDeck(point, stage.Name);
+                foreach (var mine in stage.Mines) AssertInsideDeck(mine, stage.Name);
+            }
+        }
+
+        private static void AssertInsideDeck(Vector3 point, string stage)
+        {
+            Assert.That(point.x, Is.InRange(-8f, 8f), stage);
+            Assert.That(point.z, Is.InRange(-4.75f, 4.75f), stage);
+        }
+    }
+
+    public sealed class CountryTests
+    {
+        [Test]
+        public void TwoLetterCode_FindsExactCountryFirst()
+        {
+            Assert.AreEqual("TZ", TactiPulseCountries.Search("tz", 4)[0].Code);
+        }
+
+        [Test]
+        public void NamePrefix_IsCaseInsensitive()
+        {
+            Assert.AreEqual("Tanzania", TactiPulseCountries.Search("TAN", 4)[0].Name);
+        }
+
+        [Test]
+        public void Search_RespectsLimit_AndHandlesEmptyQuery()
+        {
+            Assert.LessOrEqual(TactiPulseCountries.Search("a", 4).Count, 4);
+            Assert.IsEmpty(TactiPulseCountries.Search("   ", 4));
+        }
+
+        [Test]
+        public void CountryCodes_AreUnique()
+        {
+            var seen = new HashSet<string>();
+            foreach (var country in TactiPulseCountries.All)
+                Assert.IsTrue(seen.Add(country.Code), country.Code);
+        }
+    }
+
+    public sealed class CombatRulesTests
+    {
+        [Test]
+        public void Damage_ClampsAtZero_AndIgnoresNegativeDamage()
+        {
+            Assert.AreEqual(0f, TactiPulseCombatRules.ApplyDamage(10f, 25f));
+            Assert.AreEqual(10f, TactiPulseCombatRules.ApplyDamage(10f, -5f));
+        }
+
+        [Test]
+        public void CoverBetween_TwoPoints_IsDetected()
+        {
+            var cover = new List<Bounds> { new(new Vector3(0f, 0.5f, 0f), new Vector3(1f, 2f, 1f)) };
+            Assert.IsTrue(TactiPulseCombatRules.TryGetFirstHit(cover, new Vector3(-3f, 0f, 0f), new Vector3(3f, 0f, 0f), out var hit));
+            Assert.AreEqual(-0.5f, hit.x, 1e-3f);
+            Assert.IsFalse(TactiPulseCombatRules.TryGetFirstHit(cover, new Vector3(-3f, 0f, 2f), new Vector3(3f, 0f, 2f), out _));
+        }
+    }
+}

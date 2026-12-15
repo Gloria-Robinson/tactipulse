@@ -75,6 +75,16 @@ The operative stays inside the arena and cannot pass through the three authored 
 
 Gamepad input may be added after keyboard play is stable. Mobile touch controls are not part of the first hackathon scope.
 
+## Automated tests
+
+Game rules live in the `TactiPulse` assembly as plain C# with no scene objects, and are covered by 31 EditMode tests in `Assets/TactiPulse/Tests/EditMode`: run clock transitions, score components and multipliers, streaks, title rule order, leaderboard ranking and tie-breaks, the three-minute limit for every difficulty, arena difficulty ordering, country search and cover hit detection.
+
+Run them from **Window > General > Test Runner > EditMode**, or headless:
+
+```bash
+Unity -batchmode -nographics -projectPath TactiPulse -runTests -testPlatform EditMode -testResults results.xml
+```
+
 ## Scoring and replay value
 
 The score rewards more than raw reaction speed. A player can improve by learning routes, timing parries, avoiding damage, collecting risk rewards, and finishing with time remaining.
