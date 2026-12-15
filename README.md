@@ -79,11 +79,30 @@ Gamepad input may be added after keyboard play is stable. Mobile touch controls 
 
 Game rules live in the `TactiPulse` assembly as plain C# with no scene objects, and are covered by 31 EditMode tests in `Assets/TactiPulse/Tests/EditMode`: run clock transitions, score components and multipliers, streaks, title rule order, leaderboard ranking and tie-breaks, the three-minute limit for every difficulty, arena difficulty ordering, country search and cover hit detection.
 
-Run them from **Window > General > Test Runner > EditMode**, or headless:
+A further 8 PlayMode tests in `Assets/TactiPulse/Tests/PlayMode` load the real booth scene and drive it with simulated keyboard input: WASD and arrow movement, preview freeze, arena progression, a full run landing on the leaderboard, and every reset path (`Enter`, `R`, `F10`, `Shift+F12`). Real booth scores are backed up and restored around each test.
+
+Run them from **Window > General > Test Runner**, or headless:
 
 ```bash
-Unity -batchmode -nographics -projectPath TactiPulse -runTests -testPlatform EditMode -testResults results.xml
+Unity -batchmode -nographics -projectPath TactiPulse -runTests -testPlatform EditMode -testResults editmode.xml
+Unity -batchmode -nographics -projectPath TactiPulse -runTests -testPlatform PlayMode -testResults playmode.xml
 ```
+
+## Web build
+
+Requires the **WebGL Build Support** module for Unity 6000.6.12f1. Build from **TactiPulse > Build Web**, or headless:
+
+```bash
+Unity -batchmode -nographics -projectPath TactiPulse -buildTarget WebGL -executeMethod TactiPulse.EditorTools.TactiPulseWebBuild.Build
+```
+
+The build lands in `TactiPulse/Builds/WebGL` (git-ignored). It uses Gzip with a decompression fallback, so any static host works. To play locally: `python3 -m http.server 8080` inside that folder, then open http://127.0.0.1:8080.
+
+## Submission materials
+
+- [docs/DEMO_VIDEO_SCRIPT.md](docs/DEMO_VIDEO_SCRIPT.md): timed shot list for the under-three-minute video
+- [docs/DEVPOST_SUBMISSION.md](docs/DEVPOST_SUBMISSION.md): Devpost form draft
+- [docs/JETBRAINS_CASE_STUDY.md](docs/JETBRAINS_CASE_STUDY.md): JetBrains workflow case study draft
 
 ## Scoring and replay value
 
