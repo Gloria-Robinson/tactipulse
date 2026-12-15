@@ -255,7 +255,7 @@ Prefer one module per branch. Avoid having two people edit the same Unity scene 
 - [x] Define evidence-based results and deterministic titles
 - [ ] Create the reusable visual tokens, HUD prefabs, and screen transitions
 - [x] Implement initial player movement, energy, damage, and reset behavior
-- [ ] Implement Preview and Execute state management
+- [x] Implement Preview and Execute state management
 - [ ] Build the three arena challenges
 - [ ] Add parry timing and emitters; initial hazards and cover are playable
 - [ ] Add scoring, run statistics, and performance-title rules

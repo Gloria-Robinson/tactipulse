@@ -4,6 +4,7 @@ using TactiPulse.Core;
 using TactiPulse.Presentation;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 namespace TactiPulse
 {
@@ -52,6 +53,8 @@ namespace TactiPulse
         private float hitMarkerTimer;
         private float elapsed;
         private bool missionComplete;
+        private readonly TactiPulseRunClock runClock =
+            new(TactiPulseArenaConfig.PreviewDuration, TactiPulseArenaConfig.ExecuteDuration);
 
         private sealed class Enemy
         {
@@ -66,6 +69,7 @@ namespace TactiPulse
             public int Health = 3;
             public bool Alive = true;
             public LineRenderer TargetLine;
+            public LineRenderer PatrolPreview;
         }
 
         private sealed class Pulse
@@ -111,12 +115,16 @@ namespace TactiPulse
             impactTimer = Mathf.Max(0f, impactTimer - Time.deltaTime);
             reticleKick = Mathf.MoveTowards(reticleKick, 0f, Time.deltaTime * 5.8f);
             hitMarkerTimer = Mathf.Max(0f, hitMarkerTimer - Time.deltaTime);
-            if (!missionComplete && health > 0f)
+            runClock.Tick(Time.deltaTime, missionComplete, health <= 0f);
+            if (runClock.Phase == RunPhase.Execute)
             {
                 UpdatePlayer();
                 UpdateEnemies();
                 UpdatePulses();
             }
+            UpdatePreviewOverlay();
+            if (runClock.Phase == RunPhase.Results && RestartPressed())
+                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             UpdateGroundMarkers();
             UpdateCharacterBillboards();
             UpdateCombatFx();
@@ -368,6 +376,8 @@ namespace TactiPulse
                     FireTimer = 1.2f + i * 0.55f
                 };
                 enemy.TargetLine = CreateTargetLine($"Hostile {i + 1} Targeting Beam");
+                enemy.TargetLine.enabled = false;
+                enemy.PatrolPreview = CreatePatrolPreview($"Hostile {i + 1} Patrol Preview", patrolRoutes[i]);
                 enemies.Add(enemy);
             }
         }
@@ -676,6 +686,38 @@ namespace TactiPulse
             marker.transform.localRotation = Quaternion.Euler(0f, 45f, 0f);
         }
 
+        private LineRenderer CreatePatrolPreview(string label, Vector3[] route)
+        {
+            var line = CreateTargetLine(label);
+            line.loop = true;
+            line.widthMultiplier = 0.04f;
+            line.positionCount = route.Length;
+            for (var i = 0; i < route.Length; i++) line.SetPosition(i, route[i] + Vector3.up * 0.1f);
+            return line;
+        }
+
+        /// <summary>Preview reveals patrol routes; they vanish once execution starts.</summary>
+        private void UpdatePreviewOverlay()
+        {
+            var preview = runClock.Phase == RunPhase.Preview;
+            var alpha = 0.55f + Mathf.PingPong(elapsed * 1.4f, 0.35f);
+            foreach (var enemy in enemies)
+            {
+                if (enemy.PatrolPreview == null) continue;
+                enemy.PatrolPreview.enabled = preview;
+                enemy.PatrolPreview.startColor = Mint.WithAlpha(alpha);
+                enemy.PatrolPreview.endColor = Mint.WithAlpha(alpha);
+                if (!preview && runClock.Phase == RunPhase.Results && enemy.TargetLine != null)
+                    enemy.TargetLine.enabled = false;
+            }
+        }
+
+        private static bool RestartPressed()
+        {
+            var keyboard = Keyboard.current;
+            return keyboard != null && (keyboard.rKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame);
+        }
+
         private LineRenderer CreateTargetLine(string label)
         {
             var lineObject = new GameObject(label);
@@ -759,7 +801,7 @@ namespace TactiPulse
             var height = Screen.height / scale;
             DrawFrame(width, height);
             GUI.Label(new Rect(width * 0.5f - 220f, 18f, 440f, 20f), "SECURITY LVL 03  |  COMBAT LINK ACTIVE", microStyle);
-            GUI.Label(new Rect(width * 0.5f - 140f, 37f, 280f, 42f), missionComplete ? "EXTRACTED" : $"{elapsed:000.0}", titleStyle);
+            GUI.Label(new Rect(width * 0.5f - 140f, 37f, 280f, 42f), HudTimerText(), titleStyle);
             GUI.Label(new Rect(32f, 29f, 300f, 18f), "TACTIPULSE.OS // ARENA 01", microStyle);
             GUI.Label(new Rect(width - 332f, 29f, 300f, 18f), $"HOSTILES {ActiveEnemyCount:00} // SIGNAL STABLE", microStyle);
             DrawPanel(new Rect(32f, height - 108f, 310f, 70f), Mint, $"SUIT ENERGY  {health:000}");
@@ -779,8 +821,43 @@ namespace TactiPulse
                 DrawRect(new Rect(0f, 0f, 8f, height), danger);
                 DrawRect(new Rect(width - 8f, 0f, 8f, height), danger);
             }
-            if (health <= 0f) GUI.Label(new Rect(width * 0.5f - 260f, height * 0.5f - 45f, 520f, 90f), "SIGNAL LOST", titleStyle);
+            DrawPhaseOverlay(width, height);
             GUI.matrix = previous;
+        }
+
+        private string HudTimerText()
+        {
+            return runClock.Phase switch
+            {
+                RunPhase.Preview => $"PREVIEW {runClock.TimeRemaining:0.0}",
+                RunPhase.Execute => $"{runClock.TimeRemaining:000.0}",
+                _ => runClock.Outcome == RunOutcome.Extracted ? "EXTRACTED" : "RUN OVER"
+            };
+        }
+
+        private void DrawPhaseOverlay(float width, float height)
+        {
+            var center = new Rect(width * 0.5f - 300f, height * 0.5f - 70f, 600f, 90f);
+            if (runClock.Phase == RunPhase.Preview)
+            {
+                DrawPanel(new Rect(width * 0.5f - 230f, 92f, 460f, 52f), Mint, "TACTICAL PREVIEW // MEMORISE PATROL ROUTES");
+                return;
+            }
+            if (runClock.Phase != RunPhase.Results) return;
+
+            DrawRect(new Rect(0f, 0f, width, height), Ink.WithAlpha(0.55f));
+            var headline = runClock.Outcome switch
+            {
+                RunOutcome.Extracted => "EXTRACTED",
+                RunOutcome.EnergyDepleted => "SIGNAL LOST",
+                _ => "TIME EXPIRED"
+            };
+            GUI.Label(center, headline, titleStyle);
+            GUI.Label(new Rect(width * 0.5f - 300f, height * 0.5f + 20f, 600f, 22f),
+                $"TIME {runClock.ExecuteElapsed:0.0}s   //   ENERGY {health:000}   //   HOSTILES LEFT {ActiveEnemyCount}",
+                microStyle);
+            GUI.Label(new Rect(width * 0.5f - 300f, height * 0.5f + 50f, 600f, 22f),
+                "PRESS R OR ENTER TO RESTART", microStyle);
         }
 
         private void DrawAimReticle(float width, float height, float scale)
