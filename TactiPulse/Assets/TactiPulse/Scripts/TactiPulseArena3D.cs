@@ -782,7 +782,7 @@ namespace TactiPulse
         private void OnGUI()
         {
             InitializeGui();
-            var scale = Mathf.Max(0.55f, Mathf.Min(Screen.width / 1280f, Screen.height / 720f));
+            var scale = TactiPulseUiScale.Scale(Screen.width, Screen.height);
             var previous = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             var width = Screen.width / scale;

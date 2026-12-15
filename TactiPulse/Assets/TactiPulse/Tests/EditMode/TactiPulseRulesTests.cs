@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using NUnit.Framework;
 using TactiPulse.Combat;
 using TactiPulse.Core;
+using TactiPulse.Presentation;
 using UnityEngine;
 
 namespace TactiPulse.Tests
@@ -297,6 +298,32 @@ namespace TactiPulse.Tests
             var seen = new HashSet<string>();
             foreach (var country in TactiPulseCountries.All)
                 Assert.IsTrue(seen.Add(country.Code), country.Code);
+        }
+    }
+
+    public sealed class ResolutionTests
+    {
+        // Common booth, laptop and monitor resolutions, including 4:3 and 16:10.
+        [TestCase(1280, 720)]
+        [TestCase(1366, 768)]
+        [TestCase(1600, 900)]
+        [TestCase(1920, 1080)]
+        [TestCase(2560, 1440)]
+        [TestCase(3840, 2160)]
+        [TestCase(1440, 900)]
+        [TestCase(1920, 1200)]
+        [TestCase(1024, 768)]
+        public void MenuLayout_FitsOnScreen(int width, int height)
+        {
+            var size = TactiPulseUiScale.VirtualSize(width, height);
+            Assert.GreaterOrEqual(size.x, TactiPulseUiScale.MenuLayoutWidth + 2 * 40f, "horizontal margin");
+            Assert.GreaterOrEqual(size.y, TactiPulseUiScale.MenuLayoutHeight, "vertical fit");
+        }
+
+        [Test]
+        public void ReferenceResolution_IsUnscaled()
+        {
+            Assert.AreEqual(1f, TactiPulseUiScale.Scale(1280, 720));
         }
     }
 
