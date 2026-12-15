@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using TactiPulse.Combat;
 using TactiPulse.Core;
+using TactiPulse.Presentation;
 using UnityEngine;
 using UnityEngine.InputSystem;
 
@@ -247,6 +248,8 @@ namespace TactiPulse
                 if (offset.sqrMagnitude > MineTriggerRadius * MineTriggerRadius) continue;
                 mine.Armed = false;
                 TakeDamage(MineDamage, true);
+                audio.Play(Sfx.Mine);
+                AddTrauma(0.7f);
                 impactTimer = 0.4f;
                 SpawnAirBurst(mine.Root.position + Vector3.up * 0.3f, Red, 0.3f, 4f);
                 SpawnCombatFx(mine.Root.position, Red, 0.4f, 3f);
@@ -296,6 +299,7 @@ namespace TactiPulse
                 offset.y = 0f;
                 if (offset.sqrMagnitude > 0.5f) continue;
                 hitMarkerTimer = 0.24f;
+                audio.Play(turret.Health <= 1 ? Sfx.Kill : Sfx.HitMarker);
                 if (--turret.Health <= 0)
                 {
                     turret.Alive = false;
@@ -331,6 +335,7 @@ namespace TactiPulse
                 stats.PerfectParries++;
                 stats.RegisterStreakAction();
                 parryFlashTimer = 0.35f;
+                audio.Play(Sfx.Parry);
                 SpawnAirBurst(pulse.Root.position, Cyan, 0.3f, 4f);
             }
         }

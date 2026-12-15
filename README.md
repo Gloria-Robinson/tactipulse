@@ -63,6 +63,7 @@ The booth operator can reset the experience immediately for the next visitor. Th
 - **Fire:** left mouse button, `Space`, or `F`
 - **Parry cyan shots (Arena 2+):** `Q` or right mouse button
 - **After a run:** `R` retries with the same nickname, `Enter` hands over to the next player
+- **Settings:** `M` toggles sound, `V` toggles reduced effects (no screen shake, softer flashes); hold `Ctrl` on the welcome screen. Both are remembered.
 - **Booth operator:** `F10` returns to the welcome screen at any time, `Shift+F12` clears the leaderboard
 
 Score values and performance-title rules live in `Scripts/Core/TactiPulseScoring.cs`; arena tuning lives in `Scripts/Core/TactiPulseArenaStages.cs`.
@@ -265,7 +266,7 @@ Prefer one module per branch. Avoid having two people edit the same Unity scene 
 - [x] Add parry timing and emitters (wall turrets), laser gates, mines and sliding cover
 - [x] Add scoring, run statistics, and performance-title rules
 - [x] Add the offline local leaderboard and booth reset flow
-- [ ] Add visual effects, sound feedback, and accessibility settings
+- [x] Add visual effects, sound feedback, and accessibility settings
 - [ ] Test keyboard controls, Web builds, common resolutions, and full resets
 - [ ] Deploy the playable browser build
 - [ ] Record a public demonstration video under three minutes

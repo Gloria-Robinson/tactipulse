@@ -103,6 +103,7 @@ namespace TactiPulse
             QualitySettings.antiAliasing = 4;
             BuildMaterials();
             BuildCamera();
+            InitializeFx();
             BuildLighting();
             BuildArena();
             BuildPlayer();
@@ -118,13 +119,16 @@ namespace TactiPulse
             reticleKick = Mathf.MoveTowards(reticleKick, 0f, Time.deltaTime * 5.8f);
             hitMarkerTimer = Mathf.Max(0f, hitMarkerTimer - Time.deltaTime);
             UpdateBoothInput();
+            UpdateFx();
             if (!onWelcome && !runRecorded)
             {
                 runClock.Tick(Time.deltaTime, missionComplete, health <= 0f);
                 if (runClock.Phase == RunPhase.Results)
                 {
+                    if (runClock.Outcome == RunOutcome.Extracted) OnArenaCleared();
                     RecordArenaResult();
-                    if (!runRecorded) LoadStage(stageIndex + 1);
+                    if (runRecorded) OnRunEnded();
+                    else LoadStage(stageIndex + 1);
                 }
             }
             UpdateObstacles();
@@ -439,6 +443,7 @@ namespace TactiPulse
                 shotCooldown = TactiPulseArenaConfig.PlayerShotCooldown;
                 reticleKick = 1f;
                 SpawnPulse(weapon.position + player.forward * 0.7f, player.forward, true);
+                audio.Play(Sfx.Shot);
             }
 
             if ((player.position - TactiPulseArenaConfig.ExtractionTriggerPosition).sqrMagnitude <
@@ -519,7 +524,8 @@ namespace TactiPulse
             // not a screen-spanning beam or expanding energy sphere.
             var projectileColor = friendly ? Hex("FFF1C2") : parryable ? Cyan : Hex("FF493D");
             var pulse = CreatePrimitive(PrimitiveType.Cube, friendly ? "Operative Pulse" : "Hostile Pulse", transform,
-                origin, new Vector3(0.035f, 0.035f, friendly ? 0.24f : 0.2f),
+                // Parryable shots are larger as well as cyan, so colour is never the only signal.
+                origin, parryable ? new Vector3(0.09f, 0.09f, 0.32f) : new Vector3(0.035f, 0.035f, friendly ? 0.24f : 0.2f),
                 MakeMaterial(friendly ? "Operative Tracer" : "Hostile Tracer", projectileColor, 2.1f));
             pulse.transform.rotation = Quaternion.LookRotation(direction, Vector3.up);
             var trail = pulse.AddComponent<TrailRenderer>();
@@ -531,6 +537,7 @@ namespace TactiPulse
             trail.startColor = projectileColor.WithAlpha(0.95f);
             trail.endColor = projectileColor.WithAlpha(0f);
             SpawnAirBurst(origin, friendly ? Hex("FFD084") : Hex("FF6A3D"), friendly ? 0.075f : 0.085f, 0.35f);
+            if (!friendly) audio.Play(Sfx.EnemyShot, parryable ? 1.3f : 0.8f);
             pulses.Add(new Pulse { Root = pulse.transform, Velocity = direction * (speed > 0f ? speed : friendly ? 16f : 10f),
                 Life = 1.6f, Friendly = friendly, Parryable = parryable });
         }
@@ -567,8 +574,10 @@ namespace TactiPulse
                         if (!enemy.Alive || (enemy.Root.position - pulse.Root.position).sqrMagnitude > 0.7f) continue;
                         enemy.Health--;
                         hitMarkerTimer = 0.24f;
+                        audio.Play(enemy.Health <= 0 ? Sfx.Kill : Sfx.HitMarker);
                         if (enemy.Health <= 0)
                         {
+                            AddTrauma(0.15f);
                             enemy.Alive = false;
                             stats.HostilesEliminated++;
                             stats.RegisterStreakAction();
@@ -585,6 +594,8 @@ namespace TactiPulse
                 else if (!remove && !pulse.Friendly && (player.position + Vector3.up - pulse.Root.position).sqrMagnitude < 0.65f)
                 {
                     TakeDamage(TactiPulseArenaConfig.HostileProjectileDamage, true);
+                    audio.Play(Sfx.PlayerHit);
+                    AddTrauma(0.35f);
                     impactTimer = 0.3f;
                     SpawnAirBurst(player.position + Vector3.up * 0.42f, Red, 0.075f, 0.5f);
                     remove = true;
@@ -599,7 +610,9 @@ namespace TactiPulse
         {
             if (arenaCamera == null || player == null) return;
             var target = new Vector3(player.position.x * 0.035f, 18f, -3.8f + player.position.z * 0.035f);
-            arenaCamera.transform.position = Vector3.Lerp(arenaCamera.transform.position, target, Time.deltaTime * 2f);
+            var settled = arenaCamera.transform.position - appliedShake;
+            arenaCamera.transform.position = Vector3.Lerp(settled, target, Time.deltaTime * 2f) + shakeOffset;
+            appliedShake = shakeOffset;
             arenaCamera.transform.rotation = Quaternion.Euler(78f, 0f, 0f);
         }
 
@@ -797,14 +810,14 @@ namespace TactiPulse
             DrawAimReticle(width, height, scale);
             if (parryFlashTimer > 0f)
             {
-                var flash = Cyan.WithAlpha(parryFlashTimer * 2.2f);
+                var flash = Cyan.WithAlpha(parryFlashTimer * 2.2f * FlashScale);
                 DrawRect(new Rect(0f, 0f, width, 10f), flash);
                 DrawRect(new Rect(0f, height - 10f, width, 10f), flash);
                 GUI.Label(new Rect(width * 0.5f - 200f, height * 0.5f - 120f, 400f, 40f), "PERFECT PARRY", microStyle);
             }
             if (impactTimer > 0f)
             {
-                var danger = Red.WithAlpha(impactTimer * 1.8f);
+                var danger = Red.WithAlpha(impactTimer * 1.8f * FlashScale);
                 DrawRect(new Rect(0f, 0f, width, 8f), danger);
                 DrawRect(new Rect(0f, height - 8f, width, 8f), danger);
                 DrawRect(new Rect(0f, 0f, 8f, height), danger);
@@ -813,6 +826,7 @@ namespace TactiPulse
             if (onWelcome) DrawWelcome(width, height);
             else if (runRecorded) DrawResultsCard(width, height);
             else DrawPhaseOverlay(width, height);
+            DrawScreenFx(width, height);
             GUI.matrix = previous;
         }
 
