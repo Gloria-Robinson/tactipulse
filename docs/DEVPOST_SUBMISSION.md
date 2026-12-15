@@ -56,7 +56,7 @@ Event booths need games a stranger understands in seconds but still wants to rep
 `unity` `csharp` `webgl` `urp` `unity-input-system` `nunit` `jetbrains-rider` `[FILL IN — jetbrains-air, codex, others you actually used]`
 
 ## Before submitting
-- [ ] Add an open-source license file (required deliverable; the team must choose one, e.g. MIT).
+- [x] Open-source license: MIT (`LICENSE`).
 - [ ] Confirm third-party asset licences (Quaternius MegaKit is CC0; Behance reference permission on file).
 - [ ] Deploy the build and paste the URL above.
 - [ ] Upload the demo video and paste the URL above.

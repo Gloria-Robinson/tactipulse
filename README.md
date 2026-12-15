@@ -318,4 +318,6 @@ The final submission is planned to include:
 
 ## License
 
-An open-source license will be added before submission. Unless explicitly covered by that license, third-party reference material and creator-provided assets retain their original ownership and permission terms.
+The project's original source code is released under the [MIT License](LICENSE).
+
+Third-party assets keep their own terms: the Quaternius Modular Sci-Fi MegaKit and Universal Characters are CC0 (`Assets/TactiPulse/ThirdParty/*/License_Standard.txt`), and the Oswald font is under the SIL Open Font License 1.1 (`Resources/Fonts/OFL.txt`). Creator-provided reference material is used only within the permission granted by its creator.
