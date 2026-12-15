@@ -110,6 +110,7 @@ namespace TactiPulse
             foreach (var position in Stage.Mines) BuildMine(position);
             foreach (var spec in Stage.SlidingCover) BuildSlidingCover(spec);
             runClock.Restart(Stage.PreviewSeconds * profile.PreviewScale, Stage.ExecuteSeconds * profile.ExecuteScale);
+            if (index > 0) StartTransition();
         }
 
         private void BuildEnemies(EnemySpec[] specs)

@@ -23,6 +23,7 @@ namespace TactiPulse
         private float coreFlashTimer;
         private float executeFlashTimer;
         private float lowEnergyBeepTimer;
+        private float transitionTimer;
         private RunPhase lastPhase = RunPhase.Preview;
         private int lastPreviewSecond = -1;
 
@@ -54,6 +55,7 @@ namespace TactiPulse
                 }
             }
 
+            transitionTimer = Mathf.Max(0f, transitionTimer - Time.deltaTime);
             coreFlashTimer = Mathf.Max(0f, coreFlashTimer - Time.deltaTime);
             executeFlashTimer = Mathf.Max(0f, executeFlashTimer - Time.deltaTime);
             trauma = Mathf.Max(0f, trauma - Time.deltaTime * 2.2f);
@@ -87,6 +89,9 @@ namespace TactiPulse
             }
         }
 
+        /// <summary>Fade in from ink with a scan line; used whenever the screen changes.</summary>
+        private void StartTransition() => transitionTimer = TactiPulseTheme.TransitionSeconds;
+
         private void AddTrauma(float amount) => trauma = Mathf.Min(1f, trauma + amount);
 
         private void OnArenaCleared()
@@ -101,6 +106,7 @@ namespace TactiPulse
         private void OnRunEnded()
         {
             audio.Play(runClock.Outcome == RunOutcome.Extracted ? Sfx.RunComplete : Sfx.RunFailed);
+            StartTransition();
             if (runClock.Outcome == RunOutcome.Extracted) coreFlashTimer = 1f;
             else AddTrauma(0.6f);
         }

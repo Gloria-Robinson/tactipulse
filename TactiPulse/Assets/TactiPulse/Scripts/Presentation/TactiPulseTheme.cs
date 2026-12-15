@@ -16,6 +16,40 @@ namespace TactiPulse.Presentation
         internal static readonly Color White = Hex("EEF2EF");
         internal static readonly Color Metal = Hex("14211E");
 
+        // Environment palette (arena materials and lighting).
+        internal static readonly Color Deck = Hex("0B1513");
+        internal static readonly Color Wall = Hex("18231F");
+        internal static readonly Color Armor = Hex("40504B");
+        internal static readonly Color OperativeTint = Hex("DDFBF0");
+        internal static readonly Color HostileCarapace = Hex("8B2428");
+
+        /// <summary>Type scale in virtual 1280x720 UI pixels.</summary>
+        internal static class Type
+        {
+            internal const int Hero = 60;
+            internal const int Title = 34;
+            internal const int Field = 24;
+            internal const int Button = 18;
+            internal const int Number = 18;
+            internal const int Row = 15;
+            internal const int Heading = 13;
+            internal const int Caption = 13;
+            internal const int Micro = 12;
+        }
+
+        /// <summary>Spacing and shape tokens shared by every HUD widget.</summary>
+        internal static class Space
+        {
+            internal const float Gutter = 24f;
+            internal const float CardPadding = 32f;
+            internal const float CornerAccent = 28f;
+            internal const float Keyline = 1f;
+            internal const float FieldHeight = 50f;
+        }
+
+        /// <summary>Screen transition timing.</summary>
+        internal const float TransitionSeconds = 0.4f;
+
         private static Color Hex(string value)
         {
             return ColorUtility.TryParseHtmlString($"#{value}", out var color) ? color : Color.white;

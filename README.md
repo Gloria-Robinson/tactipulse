@@ -272,7 +272,7 @@ Prefer one module per branch. Avoid having two people edit the same Unity scene 
 - [x] Configure the Unity project and browser build module
 - [x] Establish the gameplay concept and visual direction
 - [x] Define evidence-based results and deterministic titles
-- [ ] Create the reusable visual tokens, HUD prefabs, and screen transitions
+- [x] Create the reusable visual tokens, HUD widgets, and screen transitions
 - [x] Implement initial player movement, energy, damage, and reset behavior
 - [x] Implement Preview and Execute state management
 - [x] Build the three arena challenges

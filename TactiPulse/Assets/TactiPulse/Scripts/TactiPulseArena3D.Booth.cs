@@ -136,58 +136,20 @@ namespace TactiPulse
         private void InitializeMenuStyles()
         {
             if (heroStyle != null) return;
-            heroStyle = new GUIStyle(titleStyle) { fontSize = 60 };
-            headingStyle = new GUIStyle(titleStyle) { fontSize = 13, alignment = TextAnchor.MiddleLeft, normal = { textColor = Mint } };
-            captionStyle = new GUIStyle(titleStyle) { fontSize = 13, fontStyle = FontStyle.Normal, normal = { textColor = Mint.WithAlpha(0.8f) } };
-            fieldStyle = new GUIStyle(titleStyle)
-            {
-                fontSize = 24, alignment = TextAnchor.MiddleLeft, padding = new RectOffset(16, 16, 0, 0),
-                normal = { textColor = White, background = null }, focused = { textColor = White, background = null },
-                hover = { textColor = White, background = null }
-            };
-            buttonStyle = new GUIStyle(titleStyle) { fontSize = 18 };
-            rowStyle = new GUIStyle(titleStyle) { fontSize = 15, fontStyle = FontStyle.Normal, alignment = TextAnchor.MiddleLeft };
+            heroStyle = hud.Hero;
+            headingStyle = hud.Heading;
+            captionStyle = hud.Caption;
+            fieldStyle = hud.Field;
+            buttonStyle = hud.Button;
+            rowStyle = hud.Row;
         }
 
-        /// <summary>Dark card with a keyline border and clipped-corner accents.</summary>
-        private void DrawCard(Rect rect, Color accent)
-        {
-            DrawRect(rect, Ink.WithAlpha(0.9f));
-            var line = accent.WithAlpha(0.35f);
-            DrawRect(new Rect(rect.x, rect.y, rect.width, 1f), line);
-            DrawRect(new Rect(rect.x, rect.yMax - 1f, rect.width, 1f), line);
-            DrawRect(new Rect(rect.x, rect.y, 1f, rect.height), line);
-            DrawRect(new Rect(rect.xMax - 1f, rect.y, 1f, rect.height), line);
-            DrawRect(new Rect(rect.x, rect.y, 28f, 3f), accent);
-            DrawRect(new Rect(rect.x, rect.y, 3f, 28f), accent);
-            DrawRect(new Rect(rect.xMax - 28f, rect.yMax - 3f, 28f, 3f), accent);
-            DrawRect(new Rect(rect.xMax - 3f, rect.yMax - 28f, 3f, 28f), accent);
-        }
+        private void DrawCard(Rect rect, Color accent) => hud.Card(rect, accent);
 
-        private void DrawField(Rect rect, bool focused)
-        {
-            DrawRect(rect, Color.black.WithAlpha(0.45f));
-            DrawRect(new Rect(rect.x, rect.yMax - 2f, rect.width, 2f), focused ? Lime : Mint.WithAlpha(0.45f));
-        }
+        private void DrawField(Rect rect, bool focused) => hud.FieldFrame(rect, focused);
 
-        /// <summary>Selectable option button; returns true when clicked.</summary>
-        private bool DrawOption(Rect rect, string label, string sublabel, bool selected, bool interactive = true)
-        {
-            var e = Event.current;
-            var hovered = rect.Contains(e.mousePosition);
-            DrawRect(rect, selected ? Lime.WithAlpha(0.22f) : hovered ? Mint.WithAlpha(0.12f) : Color.black.WithAlpha(0.4f));
-            var border = selected ? Lime : Mint.WithAlpha(0.35f);
-            DrawRect(new Rect(rect.x, rect.y, rect.width, 1f), border);
-            DrawRect(new Rect(rect.x, rect.yMax - (selected ? 3f : 1f), rect.width, selected ? 3f : 1f), border);
-            DrawRect(new Rect(rect.x, rect.y, 1f, rect.height), border);
-            DrawRect(new Rect(rect.xMax - 1f, rect.y, 1f, rect.height), border);
-            var hasSub = !string.IsNullOrEmpty(sublabel);
-            GUI.Label(new Rect(rect.x, rect.y + (hasSub ? 6f : 0f), rect.width, hasSub ? 26f : rect.height), label, buttonStyle);
-            if (hasSub) GUI.Label(new Rect(rect.x, rect.y + 30f, rect.width, 18f), sublabel, captionStyle);
-            if (!interactive || e.type != EventType.MouseDown || !hovered) return false;
-            e.Use();
-            return true;
-        }
+        private bool DrawOption(Rect rect, string label, string sublabel, bool selected, bool interactive = true) =>
+            hud.Option(rect, label, sublabel, selected, interactive);
 
         private void DrawWelcome(float width, float height)
         {
@@ -321,6 +283,7 @@ namespace TactiPulse
             nickname = nickname.Trim();
             onWelcome = false;
             LoadStage(0);       // Re-time the first arena for the chosen difficulty.
+            StartTransition();
             if (e.type != EventType.Used) e.Use();
         }
 

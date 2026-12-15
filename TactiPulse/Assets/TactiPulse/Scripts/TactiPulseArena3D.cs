@@ -43,6 +43,7 @@ namespace TactiPulse
         private Material redMaterial;
         private Material limeMaterial;
         private Texture2D pixel;
+        private TactiPulseHud hud;
         private GUIStyle titleStyle;
         private GUIStyle microStyle;
         private GUIStyle numberStyle;
@@ -147,14 +148,14 @@ namespace TactiPulse
 
         private void BuildMaterials()
         {
-            floorMaterial = MakeMaterial("Deck", Hex("0B1513"), 0.1f);
-            wallMaterial = MakeMaterial("Astra Walls", Hex("18231F"), 0.18f);
+            floorMaterial = MakeMaterial("Deck", TactiPulseTheme.Deck, 0.1f);
+            wallMaterial = MakeMaterial("Astra Walls", TactiPulseTheme.Wall, 0.18f);
             // Lighter armor values keep the physical blockers readable over the
             // dark baked arena deck at every output resolution.
-            coverMaterial = MakeLitMaterial("Armor Graphite", Hex("40504B"), 0.64f, 0.56f);
+            coverMaterial = MakeLitMaterial("Armor Graphite", TactiPulseTheme.Armor, 0.64f, 0.56f);
             playerMaterial = MakeTexturedLitMaterial("Operative Armor",
-                Resources.Load<Texture2D>("Characters/Textures/T_Superhero_Male_Light"), Hex("DDFBF0"), 0.24f, 0.4f);
-            enemyMaterial = MakeLitMaterial("Hostile Carapace", Hex("8B2428"), 0.12f, 0.34f);
+                Resources.Load<Texture2D>("Characters/Textures/T_Superhero_Male_Light"), TactiPulseTheme.OperativeTint, 0.24f, 0.4f);
+            enemyMaterial = MakeLitMaterial("Hostile Carapace", TactiPulseTheme.HostileCarapace, 0.12f, 0.34f);
             mintMaterial = MakeMaterial("Mint Signal", Cyan, 0.8f);
             redMaterial = MakeMaterial("Critical Signal", Red, 0.9f);
             limeMaterial = MakeMaterial("Objective Signal", Lime, 0.9f);
@@ -793,6 +794,7 @@ namespace TactiPulse
                 if (onWelcome) DrawWelcome(width, height);
                 else DrawResultsCard(width, height);
                 DrawScreenFx(width, height);
+                hud.Transition(width, height, transitionTimer, reducedEffects);
                 GUI.matrix = previous;
                 return;
             }
@@ -834,6 +836,7 @@ namespace TactiPulse
             }
             DrawPhaseOverlay(width, height);
             DrawScreenFx(width, height);
+            hud.Transition(width, height, transitionTimer, reducedEffects);
             GUI.matrix = previous;
         }
 
@@ -919,18 +922,11 @@ namespace TactiPulse
         private void InitializeGui()
         {
             if (pixel == null) pixel = Texture2D.whiteTexture;
-            if (titleStyle != null) return;
-            var font = Resources.Load<Font>("Fonts/Oswald");
-            titleStyle = new GUIStyle(GUI.skin.label)
-            {
-                font = font,
-                fontSize = 34,
-                fontStyle = FontStyle.Bold,
-                alignment = TextAnchor.MiddleCenter,
-                normal = { textColor = White }
-            };
-            microStyle = new GUIStyle(titleStyle) { fontSize = 12, normal = { textColor = Mint } };
-            numberStyle = new GUIStyle(titleStyle) { fontSize = 18, alignment = TextAnchor.MiddleLeft };
+            if (hud != null) return;
+            hud = new TactiPulseHud(Resources.Load<Font>("Fonts/Oswald"));
+            titleStyle = hud.Title;
+            microStyle = hud.Micro;
+            numberStyle = hud.Number;
         }
 
         private void DrawFrame(float width, float height)
@@ -943,22 +939,9 @@ namespace TactiPulse
             // The arena art already carries subtle texture; additional scanlines reduce clarity.
         }
 
-        private void DrawPanel(Rect rect, Color accent, string label)
-        {
-            DrawRect(rect, Ink.WithAlpha(0.84f));
-            DrawRect(new Rect(rect.x, rect.y, rect.width, 2f), accent.WithAlpha(0.9f));
-            DrawRect(new Rect(rect.x, rect.y, 2f, rect.height), accent.WithAlpha(0.55f));
-            DrawRect(new Rect(rect.x + 12f, rect.y + 14f, 64f, 8f), accent);
-            GUI.Label(new Rect(rect.x + 12f, rect.y + 31f, rect.width - 24f, 28f), label, numberStyle);
-        }
+        private void DrawPanel(Rect rect, Color accent, string label) => hud.Panel(rect, accent, label);
 
-        private void DrawRect(Rect rect, Color color)
-        {
-            var previous = GUI.color;
-            GUI.color = color;
-            GUI.DrawTexture(rect, pixel);
-            GUI.color = previous;
-        }
+        private void DrawRect(Rect rect, Color color) => hud.Rect(rect, color);
 
         private int ActiveEnemyCount
         {
