@@ -12,7 +12,7 @@ namespace TactiPulse
     /// Playable oblique 3D arena built from the CC0 Quaternius Modular Sci-Fi MegaKit.
     /// The Behance reference remains the visual language for the helmet HUD.
     /// </summary>
-    public sealed class TactiPulseArena3D : MonoBehaviour
+    public sealed partial class TactiPulseArena3D : MonoBehaviour
     {
         private static readonly Color Ink = TactiPulseTheme.Ink;
         private static readonly Color Mint = TactiPulseTheme.Mint;
@@ -53,8 +53,7 @@ namespace TactiPulse
         private float hitMarkerTimer;
         private float elapsed;
         private bool missionComplete;
-        private readonly TactiPulseRunClock runClock =
-            new(TactiPulseArenaConfig.PreviewDuration, TactiPulseArenaConfig.ExecuteDuration);
+        private readonly TactiPulseRunClock runClock = new(0f, 0f);
 
         private sealed class Enemy
         {
@@ -70,6 +69,7 @@ namespace TactiPulse
             public bool Alive = true;
             public LineRenderer TargetLine;
             public LineRenderer PatrolPreview;
+            public int ShotCount;
         }
 
         private sealed class Pulse
@@ -78,6 +78,7 @@ namespace TactiPulse
             public Vector3 Velocity;
             public float Life;
             public bool Friendly;
+            public bool Parryable;
         }
 
         private sealed class CombatFx
@@ -105,7 +106,7 @@ namespace TactiPulse
             BuildLighting();
             BuildArena();
             BuildPlayer();
-            BuildEnemies();
+            LoadStage(0);
         }
 
         private void Update()
@@ -116,6 +117,9 @@ namespace TactiPulse
             reticleKick = Mathf.MoveTowards(reticleKick, 0f, Time.deltaTime * 5.8f);
             hitMarkerTimer = Mathf.Max(0f, hitMarkerTimer - Time.deltaTime);
             runClock.Tick(Time.deltaTime, missionComplete, health <= 0f);
+            if (runClock.Phase == RunPhase.Results && runClock.Outcome == RunOutcome.Extracted && !IsFinalStage)
+                LoadStage(stageIndex + 1);
+            UpdateObstacles();
             if (runClock.Phase == RunPhase.Execute)
             {
                 UpdatePlayer();
@@ -248,16 +252,7 @@ namespace TactiPulse
             AddCoverBlock("West Barricade", new Vector3(-3.45f, 0f, -0.55f), new Vector3(0.92f, 0.52f, 2.05f));
             AddCoverBlock("South Barricade", new Vector3(2.35f, 0f, -1.55f), new Vector3(2.85f, 0.52f, 0.92f));
 
-            AddHazardZone(new Vector3(0.35f, 0f, -0.15f), 1.05f);
             BuildExtractionDevice(TactiPulseArenaConfig.ExtractionPosition);
-        }
-
-        private void AddHazardZone(Vector3 center, float radius)
-        {
-            hazardBounds.Add(new Bounds(new Vector3(center.x, 0.5f, center.z),
-                new Vector3(radius * 2.75f, 2f, radius * 2.75f)));
-            CreateGameplaySprite("Critical Hazard Projection", Resources.Load<Texture2D>("Art/Gameplay/HazardZone"),
-                center + Vector3.up * 0.055f, 1.16f, 7);
         }
 
         private void BuildExtractionDevice(Vector3 center)
@@ -346,42 +341,6 @@ namespace TactiPulse
             weaponRestPosition = weapon.localPosition;
         }
 
-        private void BuildEnemies()
-        {
-            var hostileTexture = Resources.Load<Texture2D>("Art/Characters/Hostile_TopDown");
-            // Keep combatants inside the playable deck so their silhouettes never collide with the HUD frame.
-            var positions = new[] { new Vector3(-4.85f, 0f, 2.25f), new Vector3(0.7f, 0f, 2.55f), new Vector3(4.75f, 0f, -1.85f) };
-            var patrolRoutes = new[]
-            {
-                new[] { new Vector3(-4.85f, 0f, 2.25f), new Vector3(-3.75f, 0f, 3.25f), new Vector3(-5.65f, 0f, 3.45f), new Vector3(-6.2f, 0f, 1.55f) },
-                new[] { new Vector3(0.7f, 0f, 2.55f), new Vector3(2.35f, 0f, 3.35f), new Vector3(3.65f, 0f, 2.25f), new Vector3(1.8f, 0f, 0.65f) },
-                new[] { new Vector3(4.75f, 0f, -1.85f), new Vector3(5.75f, 0f, -3.35f), new Vector3(4.15f, 0f, -3.85f), new Vector3(4.2f, 0f, -0.35f) }
-            };
-            for (var i = 0; i < positions.Length; i++)
-            {
-                var root = new GameObject($"Hostile Soldier {i + 1}");
-                root.transform.SetParent(transform, false);
-                root.transform.position = positions[i];
-                var visual = CreateCharacterSprite(root.transform, $"Hostile Combat Render {i + 1}",
-                    hostileTexture, 520f, 0.78f + i * 0.012f);
-                var enemy = new Enemy
-                {
-                    Root = root.transform,
-                    Renderers = root.GetComponentsInChildren<Renderer>(true),
-                    Visual = visual,
-                    Anchor = positions[i],
-                    PatrolPoints = patrolRoutes[i],
-                    PatrolIndex = 1,
-                    MoveSpeed = 0.78f + i * 0.12f,
-                    FireTimer = 1.2f + i * 0.55f
-                };
-                enemy.TargetLine = CreateTargetLine($"Hostile {i + 1} Targeting Beam");
-                enemy.TargetLine.enabled = false;
-                enemy.PatrolPreview = CreatePatrolPreview($"Hostile {i + 1} Patrol Preview", patrolRoutes[i]);
-                enemies.Add(enemy);
-            }
-        }
-
         private Transform CreateCharacterSprite(Transform owner, string label, Texture2D texture, float pixelsPerUnit, float scale)
         {
             if (texture == null) return null;
@@ -432,7 +391,9 @@ namespace TactiPulse
             // not merely its ground pivot inside the outer HUD frame.
             candidate.x = Mathf.Clamp(candidate.x, TactiPulseArenaConfig.PlayerMinX, TactiPulseArenaConfig.PlayerMaxX);
             candidate.z = Mathf.Clamp(candidate.z, TactiPulseArenaConfig.PlayerMinZ, TactiPulseArenaConfig.PlayerMaxZ);
-            if (!Blocked(candidate)) player.position = candidate;
+            // Allow escaping when sliding cover moves onto the operative.
+            if ((!Blocked(candidate) || Blocked(player.position)) && !CrowdedByUnit(candidate, player))
+                player.position = candidate;
 
             // The red projection is a damaging field, not solid cover.  Suit
             // energy drains continuously for as long as the operative remains
@@ -446,6 +407,7 @@ namespace TactiPulse
 
             var aim = move.sqrMagnitude > 0.01f ? move : player.forward;
             var mouse = Mouse.current;
+            TryParry(keyboard, mouse);
             if (mouse != null && move.sqrMagnitude < 0.01f)
             {
                 var ray = arenaCamera.ScreenPointToRay(mouse.position.ReadValue());
@@ -510,7 +472,7 @@ namespace TactiPulse
                     var patrolDirection = next - enemy.Root.position;
                     next.x = Mathf.Clamp(next.x, -8.0f, 8.0f);
                     next.z = Mathf.Clamp(next.z, -4.75f, 4.75f);
-                    if (!Blocked(next))
+                    if (!Blocked(next) && !CrowdedByUnit(next, enemy.Root))
                     {
                         enemy.Root.position = next;
                         if (patrolDirection.sqrMagnitude > 0.0001f)
@@ -537,17 +499,20 @@ namespace TactiPulse
                     enemy.Root.rotation = Quaternion.LookRotation(toPlayer.normalized, Vector3.up);
                 enemy.FireTimer -= Time.deltaTime;
                 if (enemy.FireTimer > 0f || toPlayer.sqrMagnitude < 0.01f || !clearShot) continue;
-                enemy.FireTimer = 2.5f + Random.Range(0.35f, 0.9f);
-                SpawnPulse(enemy.Root.position + Vector3.up * 0.9f + toPlayer.normalized * 0.55f, toPlayer.normalized, false);
+                enemy.FireTimer = Stage.EnemyFireInterval + Random.Range(0f, 0.5f);
+                enemy.ShotCount++;
+                var parryable = Stage.ParryEveryNthShot > 0 && enemy.ShotCount % Stage.ParryEveryNthShot == 0;
+                SpawnPulse(enemy.Root.position + Vector3.up * 0.9f + toPlayer.normalized * 0.55f, toPlayer.normalized,
+                    false, parryable, Stage.EnemyProjectileSpeed);
             }
         }
 
-        private void SpawnPulse(Vector3 origin, Vector3 direction, bool friendly)
+        private void SpawnPulse(Vector3 origin, Vector3 direction, bool friendly, bool parryable = false, float speed = 0f)
         {
             // Keep combat VFX compact and readable from the tactical camera.  The
             // reference uses narrow, fast bolts with a pin-point muzzle flash,
             // not a screen-spanning beam or expanding energy sphere.
-            var projectileColor = friendly ? Hex("FFF1C2") : Hex("FF493D");
+            var projectileColor = friendly ? Hex("FFF1C2") : parryable ? Cyan : Hex("FF493D");
             var pulse = CreatePrimitive(PrimitiveType.Cube, friendly ? "Operative Pulse" : "Hostile Pulse", transform,
                 origin, new Vector3(0.035f, 0.035f, friendly ? 0.24f : 0.2f),
                 MakeMaterial(friendly ? "Operative Tracer" : "Hostile Tracer", projectileColor, 2.1f));
@@ -561,7 +526,8 @@ namespace TactiPulse
             trail.startColor = projectileColor.WithAlpha(0.95f);
             trail.endColor = projectileColor.WithAlpha(0f);
             SpawnAirBurst(origin, friendly ? Hex("FFD084") : Hex("FF6A3D"), friendly ? 0.075f : 0.085f, 0.35f);
-            pulses.Add(new Pulse { Root = pulse.transform, Velocity = direction * (friendly ? 16f : 10f), Life = 1.35f, Friendly = friendly });
+            pulses.Add(new Pulse { Root = pulse.transform, Velocity = direction * (speed > 0f ? speed : friendly ? 16f : 10f),
+                Life = 1.6f, Friendly = friendly, Parryable = parryable });
         }
 
         private void UpdatePulses()
@@ -574,6 +540,14 @@ namespace TactiPulse
                 var nextPosition = previousPosition + pulse.Velocity * Time.deltaTime;
                 var coverBlocked = TryGetCoverHit(previousPosition, nextPosition, out var coverHit);
                 pulse.Root.position = coverBlocked ? coverHit : nextPosition;
+                // Turrets are solid, so friendly shots stop at their surface and damage them there.
+                if (pulse.Friendly && TryHitTurret(pulse.Root.position))
+                {
+                    SpawnAirBurst(pulse.Root.position, Hex("FFF2D0"), 0.18f, 3.8f);
+                    Destroy(pulse.Root.gameObject);
+                    pulses.RemoveAt(i);
+                    continue;
+                }
                 var remove = pulse.Life <= 0f || Mathf.Abs(pulse.Root.position.x) > 10f || Mathf.Abs(pulse.Root.position.z) > 7f;
                 if (coverBlocked)
                 {
@@ -802,17 +776,26 @@ namespace TactiPulse
             DrawFrame(width, height);
             GUI.Label(new Rect(width * 0.5f - 220f, 18f, 440f, 20f), "SECURITY LVL 03  |  COMBAT LINK ACTIVE", microStyle);
             GUI.Label(new Rect(width * 0.5f - 140f, 37f, 280f, 42f), HudTimerText(), titleStyle);
-            GUI.Label(new Rect(32f, 29f, 300f, 18f), "TACTIPULSE.OS // ARENA 01", microStyle);
+            GUI.Label(new Rect(32f, 29f, 300f, 18f), $"TACTIPULSE.OS // ARENA {stageIndex + 1:00}/{TactiPulseArenaStages.All.Length:00} // {Stage.Name}", microStyle);
             GUI.Label(new Rect(width - 332f, 29f, 300f, 18f), $"HOSTILES {ActiveEnemyCount:00} // SIGNAL STABLE", microStyle);
             DrawPanel(new Rect(32f, height - 108f, 310f, 70f), Mint, $"SUIT ENERGY  {health:000}");
             DrawPanel(new Rect(width - 252f, height - 108f, 220f, 70f), ActiveEnemyCount == 0 ? Lime : Red,
                 ActiveEnemyCount == 0 ? "REACH EXTRACTION" : "THREATS ACTIVE");
             GUI.Label(new Rect(width * 0.5f - 260f, height - 55f, 520f, 28f),
-                "MOVE // WASD    AIM // MOUSE    FIRE // CLICK OR SPACE", microStyle);
+                Stage.ParryEveryNthShot > 0
+                    ? "MOVE // WASD   AIM // MOUSE   FIRE // CLICK OR SPACE   PARRY CYAN // Q OR RMB"
+                    : "MOVE // WASD    AIM // MOUSE    FIRE // CLICK OR SPACE", microStyle);
             DrawWorldLabel(player, "OPERATIVE 01", Mint, width, height, scale);
             for (var i = 0; i < enemies.Count; i++)
                 if (enemies[i].Alive) DrawWorldLabel(enemies[i].Root, $"HOSTILE {i + 1:00}", Red, width, height, scale);
             DrawAimReticle(width, height, scale);
+            if (parryFlashTimer > 0f)
+            {
+                var flash = Cyan.WithAlpha(parryFlashTimer * 2.2f);
+                DrawRect(new Rect(0f, 0f, width, 10f), flash);
+                DrawRect(new Rect(0f, height - 10f, width, 10f), flash);
+                GUI.Label(new Rect(width * 0.5f - 200f, height * 0.5f - 120f, 400f, 40f), "PERFECT PARRY", microStyle);
+            }
             if (impactTimer > 0f)
             {
                 var danger = Red.WithAlpha(impactTimer * 1.8f);
@@ -840,7 +823,8 @@ namespace TactiPulse
             var center = new Rect(width * 0.5f - 300f, height * 0.5f - 70f, 600f, 90f);
             if (runClock.Phase == RunPhase.Preview)
             {
-                DrawPanel(new Rect(width * 0.5f - 230f, 92f, 460f, 52f), Mint, "TACTICAL PREVIEW // MEMORISE PATROL ROUTES");
+                DrawPanel(new Rect(width * 0.5f - 260f, 92f, 520f, 52f), Mint,
+                    $"ARENA {stageIndex + 1:00} {Stage.Name} // MEMORISE ROUTES, LASERS AND MINES");
                 return;
             }
             if (runClock.Phase != RunPhase.Results) return;
@@ -848,13 +832,13 @@ namespace TactiPulse
             DrawRect(new Rect(0f, 0f, width, height), Ink.WithAlpha(0.55f));
             var headline = runClock.Outcome switch
             {
-                RunOutcome.Extracted => "EXTRACTED",
+                RunOutcome.Extracted => "RUN COMPLETE",
                 RunOutcome.EnergyDepleted => "SIGNAL LOST",
                 _ => "TIME EXPIRED"
             };
             GUI.Label(center, headline, titleStyle);
             GUI.Label(new Rect(width * 0.5f - 300f, height * 0.5f + 20f, 600f, 22f),
-                $"TIME {runClock.ExecuteElapsed:0.0}s   //   ENERGY {health:000}   //   HOSTILES LEFT {ActiveEnemyCount}",
+                $"ARENAS CLEARED {(runClock.Outcome == RunOutcome.Extracted ? stageIndex + 1 : stageIndex)}/{TactiPulseArenaStages.All.Length}   //   ENERGY {health:000}   //   PARRIES {perfectParries}",
                 microStyle);
             GUI.Label(new Rect(width * 0.5f - 300f, height * 0.5f + 50f, 600f, 22f),
                 "PRESS R OR ENTER TO RESTART", microStyle);

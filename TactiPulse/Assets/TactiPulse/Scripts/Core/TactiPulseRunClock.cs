@@ -10,8 +10,8 @@ namespace TactiPulse.Core
     /// </summary>
     internal sealed class TactiPulseRunClock
     {
-        private readonly float previewDuration;
-        private readonly float executeDuration;
+        private float previewDuration;
+        private float executeDuration;
 
         internal TactiPulseRunClock(float previewDuration, float executeDuration)
         {
@@ -24,6 +24,14 @@ namespace TactiPulse.Core
         internal RunOutcome Outcome { get; private set; }
         internal float TimeRemaining { get; private set; }
         internal float ExecuteElapsed => executeDuration - TimeRemaining;
+
+        /// <summary>Start a new arena with its own preview and execute budget.</summary>
+        internal void Restart(float preview, float execute)
+        {
+            previewDuration = preview;
+            executeDuration = execute;
+            Restart();
+        }
 
         internal void Restart()
         {

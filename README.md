@@ -61,6 +61,8 @@ The booth operator can reset the experience immediately for the next visitor. Th
 - **Move:** `WASD` or arrow keys
 - **Aim:** mouse
 - **Fire:** left mouse button, `Space`, or `F`
+- **Parry cyan shots (Arena 2+):** `Q` or right mouse button
+- **Restart after a run:** `R` or `Enter`
 
 The operative stays inside the arena and cannot pass through the three authored cover volumes. Hostiles patrol, face their travel or firing direction, stop shooting when cover blocks line of sight, and fire red projectiles when the player is exposed. Player and hostile projectiles collide with cover. Entering the red projected hazard drains suit energy continuously. After all hostiles are eliminated, reach the green extraction core to finish the arena.
 
@@ -256,8 +258,8 @@ Prefer one module per branch. Avoid having two people edit the same Unity scene 
 - [ ] Create the reusable visual tokens, HUD prefabs, and screen transitions
 - [x] Implement initial player movement, energy, damage, and reset behavior
 - [x] Implement Preview and Execute state management
-- [ ] Build the three arena challenges
-- [ ] Add parry timing and emitters; initial hazards and cover are playable
+- [x] Build the three arena challenges
+- [x] Add parry timing and emitters (wall turrets), laser gates, mines and sliding cover
 - [ ] Add scoring, run statistics, and performance-title rules
 - [ ] Add the offline local leaderboard and booth reset flow
 - [ ] Add visual effects, sound feedback, and accessibility settings
