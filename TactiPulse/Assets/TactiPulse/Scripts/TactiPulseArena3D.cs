@@ -509,11 +509,11 @@ namespace TactiPulse
                     enemy.Root.rotation = Quaternion.LookRotation(toPlayer.normalized, Vector3.up);
                 enemy.FireTimer -= Time.deltaTime;
                 if (enemy.FireTimer > 0f || toPlayer.sqrMagnitude < 0.01f || !clearShot) continue;
-                enemy.FireTimer = Stage.EnemyFireInterval + Random.Range(0f, 0.5f);
+                enemy.FireTimer = Stage.EnemyFireInterval * profile.FireIntervalScale + Random.Range(0f, 0.5f);
                 enemy.ShotCount++;
                 var parryable = Stage.ParryEveryNthShot > 0 && enemy.ShotCount % Stage.ParryEveryNthShot == 0;
                 SpawnPulse(enemy.Root.position + Vector3.up * 0.9f + toPlayer.normalized * 0.55f, toPlayer.normalized,
-                    false, parryable, Stage.EnemyProjectileSpeed);
+                    false, parryable, Stage.EnemyProjectileSpeed * profile.ProjectileSpeedScale);
             }
         }
 
@@ -794,7 +794,7 @@ namespace TactiPulse
             DrawPanel(new Rect(32f, height - 108f, 310f, 70f), Mint, $"SUIT ENERGY  {health:000}");
             if (!onWelcome)
             {
-                GUI.Label(new Rect(32f, 52f, 300f, 30f), $"SCORE {TactiPulseScoreRules.Score(stats):N0}", numberStyle);
+                GUI.Label(new Rect(32f, 52f, 300f, 30f), $"SCORE {TactiPulseScoreRules.Score(stats, profile.ScoreMultiplier):N0}", numberStyle);
                 if (stats.Streak > 1)
                     GUI.Label(new Rect(width - 332f, 52f, 300f, 30f), $"STREAK x{stats.Streak}", numberStyle);
             }

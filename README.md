@@ -63,8 +63,11 @@ The booth operator can reset the experience immediately for the next visitor. Th
 - **Fire:** left mouse button, `Space`, or `F`
 - **Parry cyan shots (Arena 2+):** `Q` or right mouse button
 - **After a run:** `R` retries with the same nickname, `Enter` hands over to the next player
+- **Welcome screen:** type a nickname, pick a difficulty (`Up`/`Down` or click: Recruit, Operative, Elite), `Tab` to search a country (optional, remembered for the booth), `Enter` to start
 - **Settings:** `M` toggles sound, `V` toggles reduced effects (no screen shake, softer flashes); hold `Ctrl` on the welcome screen. Both are remembered.
 - **Booth operator:** `F10` returns to the welcome screen at any time, `Shift+F12` clears the leaderboard
+
+Difficulty is a multiplier profile over the authored arenas (`Scripts/Core/TactiPulseDifficulty.cs`): preview length, time limit, enemy fire rate, shot speed, damage taken and a score multiplier (Recruit x0.75, Operative x1, Elite x1.5). Every profile keeps the worst-case run under three minutes. Leaderboard rows show country and difficulty.
 
 Score values and performance-title rules live in `Scripts/Core/TactiPulseScoring.cs`; arena tuning lives in `Scripts/Core/TactiPulseArenaStages.cs`.
 

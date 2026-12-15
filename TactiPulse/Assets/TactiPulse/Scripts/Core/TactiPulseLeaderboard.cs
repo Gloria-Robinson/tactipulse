@@ -10,6 +10,8 @@ namespace TactiPulse.Core
         public string Nickname;
         public int Score;
         public int Cores;
+        public string Country;      // ISO 3166-1 alpha-2, empty when not given.
+        public string Difficulty;
         public long Timestamp;      // Earlier run wins ties.
     }
 

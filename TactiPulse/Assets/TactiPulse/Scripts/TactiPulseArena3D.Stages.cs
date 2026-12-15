@@ -109,7 +109,7 @@ namespace TactiPulse
             foreach (var spec in Stage.Turrets) BuildTurret(spec);
             foreach (var position in Stage.Mines) BuildMine(position);
             foreach (var spec in Stage.SlidingCover) BuildSlidingCover(spec);
-            runClock.Restart(Stage.PreviewSeconds, Stage.ExecuteSeconds);
+            runClock.Restart(Stage.PreviewSeconds * profile.PreviewScale, Stage.ExecuteSeconds * profile.ExecuteScale);
         }
 
         private void BuildEnemies(EnemySpec[] specs)
@@ -283,9 +283,9 @@ namespace TactiPulse
                 if (!turret.Alive) continue;
                 turret.Timer -= Time.deltaTime;
                 if (turret.Timer > 0f) continue;
-                turret.Timer = turret.Spec.Interval;
+                turret.Timer = turret.Spec.Interval * profile.FireIntervalScale;
                 SpawnPulse(turret.Root.position + Vector3.up * 0.4f + turret.Spec.Direction * 0.7f,
-                    turret.Spec.Direction, false, false, TurretShotSpeed);
+                    turret.Spec.Direction, false, false, TurretShotSpeed * profile.ProjectileSpeedScale);
             }
         }
 

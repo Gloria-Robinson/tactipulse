@@ -42,7 +42,8 @@ namespace TactiPulse.Core
         internal const int StreakCap = 10;
         internal const float PenaltyPerEnergyLost = 2f;
 
-        internal static int Score(RunStats s)
+        /// <summary>Base points from evidence, scaled by the difficulty multiplier.</summary>
+        internal static int Score(RunStats s, float difficultyMultiplier = 1f)
         {
             var total = s.CoresSecured * CoreSecured
                         + Mathf.FloorToInt(s.TimeRemainingBanked) * PerSecondRemaining
@@ -52,7 +53,7 @@ namespace TactiPulse.Core
                         + s.NoDamageArenas * NoDamageArena
                         + s.StreakBonus
                         - Mathf.RoundToInt(s.EnergyLost * PenaltyPerEnergyLost);
-            return Mathf.Max(0, total);
+            return Mathf.Max(0, Mathf.RoundToInt(total * difficultyMultiplier));
         }
     }
 
