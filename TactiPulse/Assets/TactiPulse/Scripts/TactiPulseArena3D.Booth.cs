@@ -375,10 +375,12 @@ namespace TactiPulse
             GUI.Label(new Rect(x, area.y + 22f, inner, 20f), "BOOTH LEADERBOARD", headingStyle);
             var header = new GUIStyle(captionStyle) { alignment = TextAnchor.MiddleLeft };
             var columns = new[] { 0f, 44f, 86f, inner - 120f, inner - 70f };
+            var modeX = inner - 210f;
             var y = area.y + 52f;
             GUI.Label(new Rect(x + columns[0], y, 40f, 18f), "#", header);
             GUI.Label(new Rect(x + columns[1], y, 40f, 18f), "CC", header);
             GUI.Label(new Rect(x + columns[2], y, 160f, 18f), "PLAYER", header);
+            GUI.Label(new Rect(x + modeX, y, 80f, 18f), "MODE", header);
             GUI.Label(new Rect(x + columns[3], y, 50f, 18f), "CORES", header);
             GUI.Label(new Rect(x + inner - 70f, y, 70f, 18f), "SCORE", new GUIStyle(header) { alignment = TextAnchor.MiddleRight });
             DrawRect(new Rect(x, y + 22f, inner, 1f), Mint.WithAlpha(0.3f));
@@ -396,10 +398,10 @@ namespace TactiPulse
                 var row = new Rect(x - 8f, y + 30f + i * rowHeight, inner + 16f, rowHeight - 2f);
                 if (i + 1 == highlightRank) DrawRect(row, Lime.WithAlpha(0.22f));
                 else if (i % 2 == 0) DrawRect(row, Mint.WithAlpha(0.05f));
-                var level = string.IsNullOrEmpty(entry.Difficulty) ? "" : $"  {entry.Difficulty.Substring(0, 1)}";
                 GUI.Label(new Rect(x + columns[0], row.y, 40f, row.height), $"{i + 1:00}", rowStyle);
                 GUI.Label(new Rect(x + columns[1], row.y, 40f, row.height), string.IsNullOrEmpty(entry.Country) ? "--" : entry.Country, rowStyle);
-                GUI.Label(new Rect(x + columns[2], row.y, columns[3] - columns[2] - 8f, row.height), entry.Nickname + level, rowStyle);
+                GUI.Label(new Rect(x + columns[2], row.y, modeX - columns[2] - 8f, row.height), entry.Nickname, rowStyle);
+                GUI.Label(new Rect(x + modeX, row.y, 84f, row.height), entry.Difficulty ?? "", header);
                 GUI.Label(new Rect(x + columns[3], row.y, 50f, row.height), $"{entry.Cores}/{TactiPulseArenaStages.All.Length}", rowStyle);
                 GUI.Label(new Rect(x + inner - 90f, row.y, 90f, row.height), $"{entry.Score:N0}", right);
             }
