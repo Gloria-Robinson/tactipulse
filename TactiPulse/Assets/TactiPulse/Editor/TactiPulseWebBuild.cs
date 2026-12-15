@@ -53,6 +53,25 @@ namespace TactiPulse.EditorTools
             if (Application.isBatchMode) EditorApplication.Exit(summary.result == BuildResult.Succeeded ? 0 : 1);
         }
 
+        /// <summary>
+        /// Desktop build used for store screenshots and local play:
+        /// Builds/Linux/TactiPulse.x86_64 -tactipulse-screenshots &lt;folder&gt;
+        /// </summary>
+        [MenuItem("TactiPulse/Build Linux Desktop")]
+        public static void BuildLinux()
+        {
+            EnsureRuntimeShadersIncluded();
+            var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            {
+                scenes = new[] { BoothScene },
+                locationPathName = "Builds/Linux/TactiPulse.x86_64",
+                target = BuildTarget.StandaloneLinux64,
+                options = BuildOptions.None
+            });
+            Debug.Log($"[TactiPulseWebBuild] Linux {report.summary.result}");
+            if (Application.isBatchMode) EditorApplication.Exit(report.summary.result == BuildResult.Succeeded ? 0 : 1);
+        }
+
         private static void EnsureRuntimeShadersIncluded()
         {
             var settings = AssetDatabase.LoadAssetAtPath<GraphicsSettings>("ProjectSettings/GraphicsSettings.asset");

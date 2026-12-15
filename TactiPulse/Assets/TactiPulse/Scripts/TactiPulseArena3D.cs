@@ -110,6 +110,7 @@ namespace TactiPulse
             BuildPlayer();
             InitializeBooth();
             LoadStage(0);
+            StartScreenshotModeIfRequested();
         }
 
         private void Update()
