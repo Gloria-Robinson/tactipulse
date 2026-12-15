@@ -106,6 +106,7 @@ namespace TactiPulse
             BuildLighting();
             BuildArena();
             BuildPlayer();
+            InitializeBooth();
             LoadStage(0);
         }
 
@@ -116,9 +117,16 @@ namespace TactiPulse
             impactTimer = Mathf.Max(0f, impactTimer - Time.deltaTime);
             reticleKick = Mathf.MoveTowards(reticleKick, 0f, Time.deltaTime * 5.8f);
             hitMarkerTimer = Mathf.Max(0f, hitMarkerTimer - Time.deltaTime);
-            runClock.Tick(Time.deltaTime, missionComplete, health <= 0f);
-            if (runClock.Phase == RunPhase.Results && runClock.Outcome == RunOutcome.Extracted && !IsFinalStage)
-                LoadStage(stageIndex + 1);
+            UpdateBoothInput();
+            if (!onWelcome && !runRecorded)
+            {
+                runClock.Tick(Time.deltaTime, missionComplete, health <= 0f);
+                if (runClock.Phase == RunPhase.Results)
+                {
+                    RecordArenaResult();
+                    if (!runRecorded) LoadStage(stageIndex + 1);
+                }
+            }
             UpdateObstacles();
             if (runClock.Phase == RunPhase.Execute)
             {
@@ -127,8 +135,6 @@ namespace TactiPulse
                 UpdatePulses();
             }
             UpdatePreviewOverlay();
-            if (runClock.Phase == RunPhase.Results && RestartPressed())
-                SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             UpdateGroundMarkers();
             UpdateCharacterBillboards();
             UpdateCombatFx();
@@ -400,8 +406,7 @@ namespace TactiPulse
             // anywhere inside its visible boundary.
             if (InsideHazard(player.position))
             {
-                health = TactiPulseCombatRules.ApplyDamage(health,
-                    TactiPulseArenaConfig.HazardEnergyPerSecond * Time.deltaTime);
+                TakeDamage(TactiPulseArenaConfig.HazardEnergyPerSecond * Time.deltaTime, false);
                 impactTimer = Mathf.Max(impactTimer, 0.055f);
             }
 
@@ -565,6 +570,8 @@ namespace TactiPulse
                         if (enemy.Health <= 0)
                         {
                             enemy.Alive = false;
+                            stats.HostilesEliminated++;
+                            stats.RegisterStreakAction();
                             if (enemy.TargetLine != null) enemy.TargetLine.enabled = false;
                             SpawnAirBurst(enemy.Root.position + Vector3.up * 0.42f, Red, 0.11f, 0.8f);
                             enemy.Root.gameObject.SetActive(false);
@@ -577,8 +584,7 @@ namespace TactiPulse
                 }
                 else if (!remove && !pulse.Friendly && (player.position + Vector3.up - pulse.Root.position).sqrMagnitude < 0.65f)
                 {
-                    health = TactiPulseCombatRules.ApplyDamage(health,
-                        TactiPulseArenaConfig.HostileProjectileDamage);
+                    TakeDamage(TactiPulseArenaConfig.HostileProjectileDamage, true);
                     impactTimer = 0.3f;
                     SpawnAirBurst(player.position + Vector3.up * 0.42f, Red, 0.075f, 0.5f);
                     remove = true;
@@ -686,12 +692,6 @@ namespace TactiPulse
             }
         }
 
-        private static bool RestartPressed()
-        {
-            var keyboard = Keyboard.current;
-            return keyboard != null && (keyboard.rKey.wasPressedThisFrame || keyboard.enterKey.wasPressedThisFrame);
-        }
-
         private LineRenderer CreateTargetLine(string label)
         {
             var lineObject = new GameObject(label);
@@ -779,6 +779,12 @@ namespace TactiPulse
             GUI.Label(new Rect(32f, 29f, 300f, 18f), $"TACTIPULSE.OS // ARENA {stageIndex + 1:00}/{TactiPulseArenaStages.All.Length:00} // {Stage.Name}", microStyle);
             GUI.Label(new Rect(width - 332f, 29f, 300f, 18f), $"HOSTILES {ActiveEnemyCount:00} // SIGNAL STABLE", microStyle);
             DrawPanel(new Rect(32f, height - 108f, 310f, 70f), Mint, $"SUIT ENERGY  {health:000}");
+            if (!onWelcome)
+            {
+                GUI.Label(new Rect(32f, 52f, 300f, 30f), $"SCORE {TactiPulseScoreRules.Score(stats):N0}", numberStyle);
+                if (stats.Streak > 1)
+                    GUI.Label(new Rect(width - 332f, 52f, 300f, 30f), $"STREAK x{stats.Streak}", numberStyle);
+            }
             DrawPanel(new Rect(width - 252f, height - 108f, 220f, 70f), ActiveEnemyCount == 0 ? Lime : Red,
                 ActiveEnemyCount == 0 ? "REACH EXTRACTION" : "THREATS ACTIVE");
             GUI.Label(new Rect(width * 0.5f - 260f, height - 55f, 520f, 28f),
@@ -804,7 +810,9 @@ namespace TactiPulse
                 DrawRect(new Rect(0f, 0f, 8f, height), danger);
                 DrawRect(new Rect(width - 8f, 0f, 8f, height), danger);
             }
-            DrawPhaseOverlay(width, height);
+            if (onWelcome) DrawWelcome(width, height);
+            else if (runRecorded) DrawResultsCard(width, height);
+            else DrawPhaseOverlay(width, height);
             GUI.matrix = previous;
         }
 
@@ -820,28 +828,12 @@ namespace TactiPulse
 
         private void DrawPhaseOverlay(float width, float height)
         {
-            var center = new Rect(width * 0.5f - 300f, height * 0.5f - 70f, 600f, 90f);
             if (runClock.Phase == RunPhase.Preview)
             {
                 DrawPanel(new Rect(width * 0.5f - 260f, 92f, 520f, 52f), Mint,
                     $"ARENA {stageIndex + 1:00} {Stage.Name} // MEMORISE ROUTES, LASERS AND MINES");
                 return;
             }
-            if (runClock.Phase != RunPhase.Results) return;
-
-            DrawRect(new Rect(0f, 0f, width, height), Ink.WithAlpha(0.55f));
-            var headline = runClock.Outcome switch
-            {
-                RunOutcome.Extracted => "RUN COMPLETE",
-                RunOutcome.EnergyDepleted => "SIGNAL LOST",
-                _ => "TIME EXPIRED"
-            };
-            GUI.Label(center, headline, titleStyle);
-            GUI.Label(new Rect(width * 0.5f - 300f, height * 0.5f + 20f, 600f, 22f),
-                $"ARENAS CLEARED {(runClock.Outcome == RunOutcome.Extracted ? stageIndex + 1 : stageIndex)}/{TactiPulseArenaStages.All.Length}   //   ENERGY {health:000}   //   PARRIES {perfectParries}",
-                microStyle);
-            GUI.Label(new Rect(width * 0.5f - 300f, height * 0.5f + 50f, 600f, 22f),
-                "PRESS R OR ENTER TO RESTART", microStyle);
         }
 
         private void DrawAimReticle(float width, float height, float scale)

@@ -72,7 +72,6 @@ namespace TactiPulse
         private int staticCoverCount;
         private float parryCooldown;
         private float parryFlashTimer;
-        private int perfectParries;
 
         private ArenaStage Stage => TactiPulseArenaStages.All[stageIndex];
         private bool IsFinalStage => stageIndex >= TactiPulseArenaStages.All.Length - 1;
@@ -233,7 +232,7 @@ namespace TactiPulse
                 gate.Beam.widthMultiplier = gate.On ? 0.11f : 0.04f;
                 if (gate.On && DistanceToSegment(player.position, gate.Spec.From, gate.Spec.To) < LaserHalfWidth)
                 {
-                    health = TactiPulseCombatRules.ApplyDamage(health, LaserDrainPerSecond * Time.deltaTime);
+                    TakeDamage(LaserDrainPerSecond * Time.deltaTime, false);
                     impactTimer = Mathf.Max(impactTimer, 0.08f);
                 }
             }
@@ -247,7 +246,7 @@ namespace TactiPulse
                 offset.y = 0f;
                 if (offset.sqrMagnitude > MineTriggerRadius * MineTriggerRadius) continue;
                 mine.Armed = false;
-                health = TactiPulseCombatRules.ApplyDamage(health, MineDamage);
+                TakeDamage(MineDamage, true);
                 impactTimer = 0.4f;
                 SpawnAirBurst(mine.Root.position + Vector3.up * 0.3f, Red, 0.3f, 4f);
                 SpawnCombatFx(mine.Root.position, Red, 0.4f, 3f);
@@ -300,6 +299,8 @@ namespace TactiPulse
                 if (--turret.Health <= 0)
                 {
                     turret.Alive = false;
+                    stats.TurretsDisabled++;
+                    stats.RegisterStreakAction();
                     SpawnAirBurst(turret.Root.position + Vector3.up * 0.4f, Red, 0.25f, 3f);
                     turret.Root.gameObject.SetActive(false);
                 }
@@ -327,7 +328,8 @@ namespace TactiPulse
                 pulse.Velocity = back * 16f;
                 pulse.Life = 1.35f;
                 pulse.Root.rotation = Quaternion.LookRotation(back, Vector3.up);
-                perfectParries++;
+                stats.PerfectParries++;
+                stats.RegisterStreakAction();
                 parryFlashTimer = 0.35f;
                 SpawnAirBurst(pulse.Root.position, Cyan, 0.3f, 4f);
             }
