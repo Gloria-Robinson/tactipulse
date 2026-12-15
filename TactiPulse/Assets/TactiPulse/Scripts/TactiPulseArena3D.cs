@@ -787,6 +787,15 @@ namespace TactiPulse
             var width = Screen.width / scale;
             var height = Screen.height / scale;
             DrawFrame(width, height);
+            // Menu screens own the whole display: no gameplay HUD behind them.
+            if (onWelcome || runRecorded)
+            {
+                if (onWelcome) DrawWelcome(width, height);
+                else DrawResultsCard(width, height);
+                DrawScreenFx(width, height);
+                GUI.matrix = previous;
+                return;
+            }
             GUI.Label(new Rect(width * 0.5f - 220f, 18f, 440f, 20f), "SECURITY LVL 03  |  COMBAT LINK ACTIVE", microStyle);
             GUI.Label(new Rect(width * 0.5f - 140f, 37f, 280f, 42f), HudTimerText(), titleStyle);
             GUI.Label(new Rect(32f, 29f, 300f, 18f), $"TACTIPULSE.OS // ARENA {stageIndex + 1:00}/{TactiPulseArenaStages.All.Length:00} // {Stage.Name}", microStyle);
@@ -823,9 +832,7 @@ namespace TactiPulse
                 DrawRect(new Rect(0f, 0f, 8f, height), danger);
                 DrawRect(new Rect(width - 8f, 0f, 8f, height), danger);
             }
-            if (onWelcome) DrawWelcome(width, height);
-            else if (runRecorded) DrawResultsCard(width, height);
-            else DrawPhaseOverlay(width, height);
+            DrawPhaseOverlay(width, height);
             DrawScreenFx(width, height);
             GUI.matrix = previous;
         }

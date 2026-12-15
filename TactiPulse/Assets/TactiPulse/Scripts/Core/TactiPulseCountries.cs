@@ -64,6 +64,18 @@ namespace TactiPulse.Core
             return false;
         }
 
+        /// <summary>A window of the full list starting at the given country, for browsing without typing.</summary>
+        internal static List<Country> Browse(string startCode, int offset, int count)
+        {
+            var start = 0;
+            for (var i = 0; i < All.Length; i++)
+                if (string.Equals(All[i].Code, startCode, StringComparison.OrdinalIgnoreCase)) { start = i; break; }
+            var result = new List<Country>(count);
+            for (var i = 0; i < count; i++)
+                result.Add(All[((start + offset + i) % All.Length + All.Length) % All.Length]);
+            return result;
+        }
+
         /// <summary>Exact code first, then name prefix, then name contains; case-insensitive.</summary>
         internal static List<Country> Search(string query, int limit)
         {
