@@ -51,3 +51,6 @@ crashlytics-build.properties
 **/ProjectSettings/PackageManager.policy
 **/ProjectSettings/Packages/com.unity.ai.assistant/
 /My project/
+
+# Mono crash dumps written when the editor is force-closed
+mono_crash.*
