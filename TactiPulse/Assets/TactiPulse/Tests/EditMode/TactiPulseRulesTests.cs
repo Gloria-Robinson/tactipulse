@@ -282,6 +282,16 @@ namespace TactiPulse.Tests
         }
 
         [Test]
+        public void Browse_StartsAtCurrentCountry_AndWrapsBothWays()
+        {
+            Assert.AreEqual("TZ", TactiPulseCountries.Browse("TZ", 0, 3)[0].Code);
+            var last = TactiPulseCountries.All[TactiPulseCountries.All.Length - 1].Code;
+            Assert.AreEqual(TactiPulseCountries.All[0].Code, TactiPulseCountries.Browse(last, 1, 1)[0].Code);
+            Assert.AreEqual(last, TactiPulseCountries.Browse(TactiPulseCountries.All[0].Code, -1, 1)[0].Code);
+            Assert.AreEqual(TactiPulseCountries.All[0].Code, TactiPulseCountries.Browse("", 0, 1)[0].Code);
+        }
+
+        [Test]
         public void CountryCodes_AreUnique()
         {
             var seen = new HashSet<string>();
