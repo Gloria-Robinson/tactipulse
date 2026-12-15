@@ -46,3 +46,8 @@ crashlytics-build.properties
 # macOS
 .DS_Store
 ._*
+
+# Local-only Unity files (machine policy, personal AI Assistant settings, scratch Hub projects)
+**/ProjectSettings/PackageManager.policy
+**/ProjectSettings/Packages/com.unity.ai.assistant/
+/My project/
