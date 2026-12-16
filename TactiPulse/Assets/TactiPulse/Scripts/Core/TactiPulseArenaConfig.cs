@@ -17,6 +17,13 @@ namespace TactiPulse.Core
         internal static readonly Vector3 ExtractionPosition = new(7.0f, 0f, 3.65f);
         internal static readonly Vector3 ExtractionTriggerPosition = new(7.1f, 0f, 3.7f);
 
+        // View direction. The arena art is rendered from exactly this angle, so change both together.
+        internal const float CameraPitch = 52f;
+        internal const float CameraYaw = -20f;
+        internal const float ArtWidth = 27f;            // World units covered by one arena picture.
+        internal const float ArtHeight = ArtWidth * 1352f / 2400f;
+        internal const float ArtRaise = 0.9f;           // Picture centre above the arena centre, along the view's up axis.
+
         internal const float PlayerMinX = -7.2f;
         internal const float PlayerMaxX = 7.2f;
         internal const float PlayerMinZ = -4.05f;

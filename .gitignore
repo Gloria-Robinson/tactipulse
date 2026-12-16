@@ -54,3 +54,6 @@ crashlytics-build.properties
 
 # Mono crash dumps written when the editor is force-closed
 mono_crash.*
+
+# Cloudflare Wrangler local cache
+.wrangler/

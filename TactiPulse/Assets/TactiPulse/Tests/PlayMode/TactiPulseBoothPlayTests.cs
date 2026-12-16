@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using NUnit.Framework;
 using TactiPulse.Core;
+using TactiPulse.Presentation;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.InputSystem.Controls;
@@ -26,6 +27,7 @@ namespace TactiPulse.PlayTests
             keyboard = InputSystem.AddDevice<Keyboard>();
             savedBoard = TactiPulseLeaderboard.Load();      // Never lose a real booth's scores.
             TactiPulseLeaderboard.Clear();
+            TactiPulseArena3D.ResetMapForTests();
         }
 
         public override void TearDown()
@@ -80,6 +82,7 @@ namespace TactiPulse.PlayTests
         {
             yield return LoadBooth();
             Assert.IsTrue(Arena().IsOnWelcome);
+            Assert.AreEqual("Home", Arena().MenuScreenName);
             var spawn = Arena().PlayerPosition;
             yield return Hold(keyboard.dKey, 0.3f);
             Assert.AreEqual(spawn, Arena().PlayerPosition, "the operative must not move before the run starts");
@@ -98,6 +101,48 @@ namespace TactiPulse.PlayTests
             var afterUp = Arena().PlayerPosition;
             yield return Hold(keyboard.aKey, 0.35f);
             Assert.Less(Arena().PlayerPosition.x, afterUp.x - 0.5f, "A moves left");
+        }
+
+        [UnityTest]
+        public IEnumerator EveryMap_RunsAllThreeArenas()
+        {
+            for (var map = 0; map < TactiPulseMaps.All.Length; map++)
+            {
+                yield return LoadBooth();
+                Arena().ChooseMapForTests(map);
+                Arena().StartRunForTests("MAPS", Difficulty.Operative);
+                Assert.AreEqual(TactiPulseMaps.All[map].Mirrored, Arena().PlayerPosition.x > 0f, "mirrored maps spawn on the right");
+                for (var arena = 0; arena < TactiPulseArenaStages.All.Length; arena++)
+                {
+                    Arena().SkipPreviewForTests();
+                    yield return Frames(3);
+                    Assert.AreEqual(100f, Arena().Energy, $"{TactiPulseMaps.All[map].Name} arena {arena + 1} must not hurt the player at spawn");
+                    Arena().ForceExtractionForTests();
+                    yield return Frames(2);
+                }
+                Assert.IsTrue(Arena().IsRunRecorded);
+                Assert.AreEqual(TactiPulseMaps.All[map].Name, TactiPulseLeaderboard.Load()[0].Map);
+                TactiPulseLeaderboard.Clear();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Retry_KeepsTheMap_AndMusicFollowsTheScreen()
+        {
+            yield return LoadBooth();
+            Assert.AreEqual(MusicTrack.Menu, Arena().CurrentMusic);
+            Assert.AreEqual(1, Object.FindObjectsByType<AudioListener>().Length, "exactly one listener, or nothing is audible");
+            Arena().ChooseMapForTests(1);
+            Arena().StartRunForTests("DJ", Difficulty.Operative);
+            Arena().SkipPreviewForTests();
+            yield return Frames(2);
+            Assert.AreEqual(MusicTrack.Combat, Arena().CurrentMusic);
+            Arena().ForceEnergyDepletedForTests();
+            yield return Frames(3);
+            Assert.AreEqual(MusicTrack.Menu, Arena().CurrentMusic);
+            yield return Tap(keyboard.rKey);
+            yield return Frames(2);
+            Assert.AreEqual(1, Arena().MapIndex);
         }
 
         [UnityTest]

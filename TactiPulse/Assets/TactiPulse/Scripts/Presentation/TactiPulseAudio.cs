@@ -21,6 +21,7 @@ namespace TactiPulse.Presentation
         private uint noiseState = 0x9E3779B9u;
 
         internal bool Muted { get; set; }
+        internal float Volume { get; set; } = 1f;
 
         internal TactiPulseAudio(GameObject host)
         {
@@ -49,7 +50,7 @@ namespace TactiPulse.Presentation
         internal void Play(Sfx sfx, float volumeScale = 1f)
         {
             if (Muted || source == null) return;
-            source.PlayOneShot(clips[(int)sfx], volumes[(int)sfx] * volumeScale);
+            source.PlayOneShot(clips[(int)sfx], volumes[(int)sfx] * volumeScale * Volume);
         }
 
         private void Build(Sfx sfx, float seconds, float volume, System.Func<float, float> wave)
