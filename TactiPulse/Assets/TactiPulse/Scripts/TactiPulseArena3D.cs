@@ -32,6 +32,9 @@ namespace TactiPulse
         private Camera arenaCamera;
         private Transform player;
         private Transform playerVisual;
+        private Transform playerUpperBody;
+        private Transform playerRightLeg;
+        private Transform playerLeftLeg;
         private Transform weapon;
         private Vector3 weaponRestPosition;
         private Material floorMaterial;
@@ -159,8 +162,7 @@ namespace TactiPulse
             seamMaterial = MakeMaterial("Deck Inlay", Hex("1A302A"), 0.08f);
             wallMaterial = MakeLitMaterial("Astra Walls", TactiPulseTheme.Wall, 0.38f, 0.48f);
             coverMaterial = MakeLitMaterial("Armor Graphite", TactiPulseTheme.Armor, 0.64f, 0.56f);
-            playerMaterial = MakeTexturedLitMaterial("Operative Armor",
-                Resources.Load<Texture2D>("Characters/Textures/T_Superhero_Male_Light"), TactiPulseTheme.OperativeTint, 0.24f, 0.4f);
+            playerMaterial = MakeLitMaterial("Operative Armor", TactiPulseTheme.OperativeTint, 0.24f, 0.4f);
             enemyMaterial = MakeLitMaterial("Hostile Carapace", TactiPulseTheme.HostileCarapace, 0.12f, 0.34f);
             mintMaterial = MakeMaterial("Mint Signal", Cyan, 0.8f);
             redMaterial = MakeMaterial("Critical Signal", Red, 0.9f);
@@ -190,15 +192,6 @@ namespace TactiPulse
             if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
             if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
             if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", smoothness);
-            return material;
-        }
-
-        private Material MakeTexturedLitMaterial(string label, Texture2D texture, Color tint, float metallic, float smoothness)
-        {
-            var material = MakeLitMaterial(label, tint, metallic, smoothness);
-            if (texture == null) return material;
-            if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
-            if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
             return material;
         }
 
@@ -377,15 +370,118 @@ namespace TactiPulse
             root.transform.SetParent(transform);
             root.transform.position = TactiPulseArenaConfig.PlayerSpawn;
             player = root.transform;
-            var operativeModel = Resources.Load<GameObject>("Characters/Superhero_Male_FullBody");
-            playerVisual = CreateCharacterModel(root.transform, "Operative 3D Character", operativeModel,
-                new Vector3(0.9f, 1.8f, 0.9f), playerMaterial);
-            if (playerVisual != null) playerVisualBasePosition = playerVisual.localPosition;
-            var muzzle = new GameObject("Operative Muzzle");
-            muzzle.transform.SetParent(root.transform, false);
-            muzzle.transform.localPosition = new Vector3(0.5f, 0.78f, 0.72f);
-            weapon = muzzle.transform;
+            var visual = new GameObject("Operative 3D Character");
+            visual.transform.SetParent(root.transform, false);
+            playerVisual = visual.transform;
+            playerVisualBasePosition = Vector3.zero;
+            BuildOperativeLegs();
+            BuildOperativeUpperBody();
+            weapon = BuildOperativeRifle();
             weaponRestPosition = weapon.localPosition;
+        }
+
+        private void BuildOperativeLegs()
+        {
+            playerRightLeg = BuildOperativeLeg("Operative Right Leg", 0.15f);
+            playerLeftLeg = BuildOperativeLeg("Operative Left Leg", -0.15f);
+        }
+
+        private Transform BuildOperativeLeg(string label, float side)
+        {
+            var leg = new GameObject(label).transform;
+            leg.SetParent(playerVisual, false);
+            leg.localPosition = new Vector3(side, 0.86f, 0f);
+            CreateCapsuleSegment($"{label} Thigh", leg, Vector3.zero, new Vector3(0f, -0.34f, 0f),
+                0.105f, playerMaterial);
+            CreatePrimitive(PrimitiveType.Sphere, $"{label} Knee", leg, new Vector3(0f, -0.35f, 0.025f),
+                new Vector3(0.2f, 0.18f, 0.2f), coverMaterial);
+            CreateCapsuleSegment($"{label} Shin", leg, new Vector3(0f, -0.35f, 0.025f),
+                new Vector3(0f, -0.68f, 0.045f), 0.078f, wallMaterial);
+            CreatePrimitive(PrimitiveType.Cube, $"{label} Boot", leg, new Vector3(0f, -0.72f, 0.12f),
+                new Vector3(0.22f, 0.15f, 0.34f), coverMaterial);
+            CreatePrimitive(PrimitiveType.Cube, $"{label} Boot Signal", leg, new Vector3(0f, -0.66f, 0.22f),
+                new Vector3(0.14f, 0.025f, 0.035f), mintMaterial);
+            return leg;
+        }
+
+        private void BuildOperativeUpperBody()
+        {
+            playerUpperBody = new GameObject("Operative Upper Body").transform;
+            playerUpperBody.SetParent(playerVisual, false);
+            playerUpperBody.localPosition = new Vector3(0f, 0.9f, 0f);
+
+            CreatePrimitive(PrimitiveType.Cube, "Operative Back Plate", playerUpperBody,
+                new Vector3(0f, 0.11f, -0.15f), new Vector3(0.34f, 0.42f, 0.16f), coverMaterial);
+            CreatePrimitive(PrimitiveType.Capsule, "Operative Torso", playerUpperBody,
+                new Vector3(0f, 0.2f, 0f), new Vector3(0.4f, 0.34f, 0.3f), playerMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "Operative Chest Plate", playerUpperBody,
+                new Vector3(0f, 0.23f, 0.16f), new Vector3(0.39f, 0.31f, 0.1f), playerMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "Operative Chest Signal", playerUpperBody,
+                new Vector3(0f, 0.24f, 0.22f), new Vector3(0.08f, 0.15f, 0.025f), mintMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "Operative Utility Belt", playerUpperBody,
+                new Vector3(0f, -0.045f, 0.04f), new Vector3(0.4f, 0.1f, 0.32f), wallMaterial);
+            CreatePrimitive(PrimitiveType.Cylinder, "Operative Neck", playerUpperBody,
+                new Vector3(0f, 0.48f, 0f), new Vector3(0.13f, 0.1f, 0.13f), wallMaterial);
+            CreatePrimitive(PrimitiveType.Sphere, "Operative Helmet", playerUpperBody,
+                new Vector3(0f, 0.67f, 0.015f), new Vector3(0.29f, 0.34f, 0.28f), coverMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "Operative Visor", playerUpperBody,
+                new Vector3(0f, 0.69f, 0.14f), new Vector3(0.25f, 0.095f, 0.13f), mintMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "Operative Helmet Crest", playerUpperBody,
+                new Vector3(0f, 0.84f, 0.015f), new Vector3(0.12f, 0.035f, 0.21f), playerMaterial);
+
+            CreateOperativeArm("Operative Right", new Vector3(0.24f, 0.34f, 0.015f),
+                new Vector3(0.31f, 0.2f, 0.27f), new Vector3(0.3f, 0.11f, 0.37f));
+            CreateOperativeArm("Operative Left", new Vector3(-0.24f, 0.34f, 0.015f),
+                new Vector3(-0.17f, 0.19f, 0.28f), new Vector3(0.13f, 0.12f, 0.51f));
+        }
+
+        private void CreateOperativeArm(string label, Vector3 shoulder, Vector3 elbow, Vector3 hand)
+        {
+            CreatePrimitive(PrimitiveType.Sphere, $"{label} Shoulder", playerUpperBody, shoulder,
+                new Vector3(0.23f, 0.22f, 0.23f), playerMaterial);
+            CreateCapsuleSegment($"{label} Upper Arm", playerUpperBody, shoulder, elbow, 0.082f, playerMaterial);
+            CreatePrimitive(PrimitiveType.Sphere, $"{label} Elbow", playerUpperBody, elbow,
+                new Vector3(0.17f, 0.16f, 0.17f), coverMaterial);
+            CreateCapsuleSegment($"{label} Forearm", playerUpperBody, elbow, hand, 0.073f, wallMaterial);
+            CreatePrimitive(PrimitiveType.Sphere, $"{label} Glove", playerUpperBody, hand,
+                new Vector3(0.15f, 0.12f, 0.16f), coverMaterial);
+        }
+
+        private Transform BuildOperativeRifle()
+        {
+            var rifle = new GameObject("Operative Pulse Rifle").transform;
+            rifle.SetParent(playerUpperBody, false);
+            rifle.localPosition = new Vector3(0.3f, 0.2f, 0.37f);
+            CreatePrimitive(PrimitiveType.Cube, "Rifle Receiver", rifle, new Vector3(0f, 0.015f, 0.015f),
+                new Vector3(0.17f, 0.14f, 0.34f), coverMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "Rifle Barrel", rifle, new Vector3(0f, 0.025f, 0.29f),
+                new Vector3(0.065f, 0.065f, 0.34f), wallMaterial);
+            CreatePrimitive(PrimitiveType.Cylinder, "Rifle Muzzle", rifle, new Vector3(0f, 0.025f, 0.48f),
+                new Vector3(0.085f, 0.065f, 0.085f), wallMaterial).transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+            CreatePrimitive(PrimitiveType.Cube, "Rifle Stock", rifle, new Vector3(0f, 0f, -0.22f),
+                new Vector3(0.14f, 0.11f, 0.15f), coverMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "Rifle Top Rail", rifle, new Vector3(0f, 0.095f, 0.04f),
+                new Vector3(0.09f, 0.035f, 0.25f), wallMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "Rifle Sight", rifle, new Vector3(0f, 0.15f, 0.13f),
+                new Vector3(0.045f, 0.08f, 0.055f), mintMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "Rifle Grip", rifle, new Vector3(0f, -0.105f, -0.075f),
+                new Vector3(0.105f, 0.19f, 0.11f), coverMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "Rifle Foregrip", rifle, new Vector3(-0.17f, -0.08f, 0.16f),
+                new Vector3(0.085f, 0.16f, 0.09f), coverMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "Rifle Energy Cell", rifle, new Vector3(0.09f, 0.015f, 0.025f),
+                new Vector3(0.018f, 0.07f, 0.2f), mintMaterial);
+            return rifle;
+        }
+
+        private GameObject CreateCapsuleSegment(string label, Transform parent, Vector3 start, Vector3 end,
+            float radius, Material material)
+        {
+            var direction = end - start;
+            var segment = CreatePrimitive(PrimitiveType.Capsule, label, parent, (start + end) * 0.5f,
+                new Vector3(radius * 2f, direction.magnitude * 0.5f, radius * 2f), material);
+            if (direction.sqrMagnitude > 0.0001f)
+                segment.transform.localRotation = Quaternion.FromToRotation(Vector3.up, direction.normalized);
+            return segment;
         }
 
         private Transform CreateCharacterModel(Transform owner, string label, GameObject prefab, Vector3 targetSize,
@@ -418,12 +514,23 @@ namespace TactiPulse
 
         private void UpdateCharacterMotion()
         {
+            var moving = playerIsMoving && runClock.Phase == RunPhase.Execute;
+            var walkPhase = elapsed * 14f;
             if (playerVisual != null)
             {
-                var moving = playerIsMoving && runClock.Phase == RunPhase.Execute;
-                var bob = moving ? Mathf.Abs(Mathf.Sin(elapsed * 15f)) * 0.065f
+                var bob = moving ? Mathf.Abs(Mathf.Sin(walkPhase)) * 0.065f
                     : Mathf.Sin(elapsed * 2.4f) * 0.018f;
                 playerVisual.localPosition = playerVisualBasePosition + Vector3.up * bob;
+            }
+            var stride = moving ? Mathf.Sin(walkPhase) * 27f : 0f;
+            if (playerRightLeg != null) playerRightLeg.localRotation = Quaternion.Euler(stride, 0f, 0f);
+            if (playerLeftLeg != null) playerLeftLeg.localRotation = Quaternion.Euler(-stride, 0f, 0f);
+            if (playerUpperBody != null)
+            {
+                var breath = Mathf.Sin(elapsed * 2.4f) * 0.8f;
+                var pitch = moving ? 2f + Mathf.Abs(stride) * 0.035f : breath;
+                var lean = moving ? Mathf.Sin(walkPhase * 0.5f) * 1.5f : 0f;
+                playerUpperBody.localRotation = Quaternion.Euler(pitch, 0f, lean);
             }
             foreach (var enemy in enemies)
             {
