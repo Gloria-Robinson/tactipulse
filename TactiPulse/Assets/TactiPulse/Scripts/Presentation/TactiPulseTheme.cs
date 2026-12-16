@@ -16,14 +16,6 @@ namespace TactiPulse.Presentation
         internal static readonly Color White = Hex("EEF2EF");
         internal static readonly Color Metal = Hex("14211E");
 
-        // Menu palette from docs/ART_DIRECTION.md: deep ink, analysis mint, objective gold.
-        internal static readonly Color Signal = Hex("64E8BE");
-        internal static readonly Color SignalDeep = Hex("17664F");
-        internal static readonly Color Gold = Hex("F6C85F");
-        internal static readonly Color Bone = Hex("E9F3F1");
-        internal static readonly Color Ash = Hex("8CA39D");
-        internal static readonly Color Coal = Hex("070B0F");
-
         // Environment palette (arena materials and lighting).
         internal static readonly Color Deck = Hex("0B1513");
         internal static readonly Color Wall = Hex("18231F");

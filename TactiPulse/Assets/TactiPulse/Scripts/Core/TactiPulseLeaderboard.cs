@@ -7,13 +7,11 @@ namespace TactiPulse.Core
     [Serializable]
     internal sealed class LeaderboardEntry
     {
-        public string Id;           // UUID, lets the shared leaderboard ignore repeated uploads.
         public string Nickname;
         public int Score;
         public int Cores;
         public string Country;      // ISO 3166-1 alpha-2, empty when not given.
         public string Difficulty;
-        public string Map;          // Map name, empty for runs recorded before maps existed.
         public long Timestamp;      // Earlier run wins ties.
     }
 

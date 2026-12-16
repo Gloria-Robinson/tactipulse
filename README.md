@@ -47,7 +47,7 @@ Securing the core completes the arena. Failing the timer or losing all energy en
 
 ## Complete player journey
 
-1. **Home, map, name** — press Start, choose one of nine maps, then enter a nickname, difficulty and optional country.
+1. **Welcome** — enter a nickname and see the controls and one-sentence objective.
 2. **Arena 1: Learn** — understand Preview, movement, hazards, and core capture.
 3. **Arena 2: Adapt** — combine route memory with parry timing and cover.
 4. **Arena 3: Clutch** — solve the hardest layout under overlapping pressure.
@@ -63,42 +63,23 @@ The booth operator can reset the experience immediately for the next visitor. Th
 - **Fire:** left mouse button, `Space`, or `F`
 - **Parry cyan shots (Arena 2+):** `Q` or right mouse button
 - **After a run:** `R` retries with the same nickname, `Enter` hands over to the next player
-- **Menus:** arrow keys and `Enter`, or the mouse; `Esc` goes back. Home has How to Play and Settings.
-- **Name screen:** type a nickname, `Up`/`Down` changes difficulty (Recruit, Operative, Elite), `Tab` switches to the country search (optional, remembered for the booth), `Enter` starts
-- **Settings:** music volume, sound effects volume, mute and reduced effects (no shake or weather, softer flashes). All are remembered. `M` and `V` toggle mute and reduced effects at any time; hold `Ctrl` on the name screen.
-- **Booth operator:** `F10` returns to the home screen at any time, `Shift+F12` clears the leaderboard
+- **Welcome screen:** type a nickname, pick a difficulty (`Up`/`Down` or click: Recruit, Operative, Elite), `Tab` to search a country (optional, remembered for the booth), `Enter` to start
+- **Settings:** `M` toggles sound, `V` toggles reduced effects (no screen shake, softer flashes); hold `Ctrl` on the welcome screen. Both are remembered.
+- **Booth operator:** `F10` returns to the welcome screen at any time, `Shift+F12` clears the leaderboard
 
 Difficulty is a multiplier profile over the authored arenas (`Scripts/Core/TactiPulseDifficulty.cs`): preview length, time limit, enemy fire rate, shot speed, damage taken and a score multiplier (Recruit x0.75, Operative x1, Elite x1.5). Every profile keeps the worst-case run under three minutes. Leaderboard rows show country and difficulty.
 
-### Maps
-
-Nine original arenas: Stone Town, Kariakoo Market, Baobab Ruins, Kilimanjaro Camp, Savanna Station, Ferry Pier, Cargo Dock, Hangar 9 and Main Stage. Each has its own cover, patrol routes, hazards, lasers, turrets, mines and weather. They share the same three stages with the same number of threats, so scores share one leaderboard.
-
-- Positions live in `Scripts/Core/TactiPulseMaps.cs`.
-- The pictures in `Resources/Art/Arenas` are 3D scenes made for this project in Blender, rendered from the game camera's exact angle (`CameraPitch` and `CameraYaw` in `TactiPulseArenaConfig.cs`). Moving cover means rendering that picture again.
-- Invisible boxes with the `TactiPulse/Occluder` shader hide characters that walk behind cover.
-
-The project uses the **Gamma** colour space (Project Settings > Player > Other Settings). The HUD and menus are drawn with IMGUI, which Unity shows washed out in Linear projects on some platforms, including the Mac editor. Please don't switch it back.
-
-### Shared leaderboard (optional)
-
-The game always keeps a local leaderboard. To share one between computers, deploy `leaderboard-api` (free on Cloudflare, see its README) and paste its address into `Resources/leaderboard-url.txt`. Runs played offline are uploaded when the connection returns.
-
-### Music
-
-`Resources/Audio` holds two original loops made for this project: a menu theme and a combat theme. `TactiPulseMusic` crossfades between them and lowers the volume during Preview.
-
 Score values and performance-title rules live in `Scripts/Core/TactiPulseScoring.cs`; arena tuning lives in `Scripts/Core/TactiPulseArenaStages.cs`.
 
-The operative stays inside the arena and cannot pass through the three authored cover volumes. Hostiles patrol, face their travel or firing direction, stop shooting when cover blocks line of sight, and fire red projectiles when the player is exposed. Player and hostile projectiles collide with cover. Entering the red projected hazard drains suit energy continuously. After all hostiles are eliminated, reach the green extraction core to finish the arena.
+The operative and hostile squad use the included CC0 humanoid 3D base models rather than flat character sprites. The first urban environment pass adds procedural low-rise building facades, street markings, a utility-van silhouette and barriers around the tactical arena; these are a lightweight blockout, not final photorealistic environment assets. The operative stays inside the arena and cannot pass through the three authored cover volumes. Hostiles patrol, face their travel or firing direction, stop shooting when cover blocks line of sight, and fire red projectiles when the player is exposed. Player and hostile projectiles collide with cover. Entering the red projected hazard drains suit energy continuously. After all hostiles are eliminated, reach the green extraction core to finish the arena.
 
 Gamepad input may be added after keyboard play is stable. Mobile touch controls are not part of the first hackathon scope.
 
 ## Automated tests
 
-Game rules live in the `TactiPulse` assembly as plain C# with no scene objects, and are covered by 47 EditMode tests in `Assets/TactiPulse/Tests/EditMode`: run clock transitions, score components and multipliers, streaks, title rule order, leaderboard ranking and tie-breaks, the three-minute limit for every difficulty, arena difficulty ordering, country search, map layouts, the shared leaderboard format and cover hit detection.
+Game rules live in the `TactiPulse` assembly as plain C# with no scene objects, and are covered by 31 EditMode tests in `Assets/TactiPulse/Tests/EditMode`: run clock transitions, score components and multipliers, streaks, title rule order, leaderboard ranking and tie-breaks, the three-minute limit for every difficulty, arena difficulty ordering, country search and cover hit detection.
 
-A further 10 PlayMode tests in `Assets/TactiPulse/Tests/PlayMode` load the real booth scene and drive it with simulated keyboard input: WASD and arrow movement, preview freeze, arena progression, all nine maps, music switching, a full run landing on the leaderboard, and every reset path (`Enter`, `R`, `F10`, `Shift+F12`). Real booth scores are backed up and restored around each test.
+A further 8 PlayMode tests in `Assets/TactiPulse/Tests/PlayMode` load the real booth scene and drive it with simulated keyboard input: WASD and arrow movement, preview freeze, arena progression, a full run landing on the leaderboard, and every reset path (`Enter`, `R`, `F10`, `Shift+F12`). Real booth scores are backed up and restored around each test.
 
 Run them from **Window > General > Test Runner**, or headless:
 

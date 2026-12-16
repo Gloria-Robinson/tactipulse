@@ -4,14 +4,12 @@ namespace TactiPulse.Core
 {
     internal sealed class EnemySpec
     {
-        internal int Slot;                  // Which of the map's positions this one uses.
         internal Vector3[] Patrol;          // Patrol[0] is the spawn point.
         internal float MoveSpeed;
     }
 
     internal sealed class HazardSpec
     {
-        internal int Slot;                  // Which of the map's positions this one uses.
         internal Vector3 Center;
         internal float Radius;
         internal float Cycle;               // 0 = always live.
@@ -20,7 +18,6 @@ namespace TactiPulse.Core
 
     internal sealed class LaserGateSpec
     {
-        internal int Slot;                  // Which of the map's positions this one uses.
         internal Vector3 From;
         internal Vector3 To;
         internal float Period;
@@ -30,7 +27,6 @@ namespace TactiPulse.Core
 
     internal sealed class TurretSpec
     {
-        internal int Slot;                  // Which of the map's positions this one uses.
         internal Vector3 Position;
         internal Vector3 Direction;
         internal float Interval;
@@ -47,7 +43,6 @@ namespace TactiPulse.Core
     /// <summary>
     /// One arena of the run. Difficulty rises by data alone: shorter previews,
     /// faster fire, more threats and new obstacle types layered on each stage.
-    /// Positions here are defaults; every <see cref="ArenaMap"/> supplies its own through the Slot numbers.
     /// </summary>
     internal sealed class ArenaStage
     {
@@ -70,13 +65,13 @@ namespace TactiPulse.Core
         private static Vector3 P(float x, float z) => new(x, 0f, z);
 
         private static readonly EnemySpec WestPatrol = new()
-            { Slot = 0, Patrol = new[] { P(-4.85f, 2.25f), P(-3.75f, 3.25f), P(-5.65f, 3.45f), P(-6.2f, 1.55f) }, MoveSpeed = 0.8f };
+            { Patrol = new[] { P(-4.85f, 2.25f), P(-3.75f, 3.25f), P(-5.65f, 3.45f), P(-6.2f, 1.55f) }, MoveSpeed = 0.8f };
         private static readonly EnemySpec NorthPatrol = new()
-            { Slot = 1, Patrol = new[] { P(0.7f, 2.55f), P(2.35f, 3.35f), P(3.65f, 2.25f), P(1.8f, 0.65f) }, MoveSpeed = 0.9f };
+            { Patrol = new[] { P(0.7f, 2.55f), P(2.35f, 3.35f), P(3.65f, 2.25f), P(1.8f, 0.65f) }, MoveSpeed = 0.9f };
         private static readonly EnemySpec EastPatrol = new()
-            { Slot = 2, Patrol = new[] { P(4.75f, -1.85f), P(5.75f, -3.35f), P(4.15f, -3.85f), P(4.2f, -0.35f) }, MoveSpeed = 1.0f };
+            { Patrol = new[] { P(4.75f, -1.85f), P(5.75f, -3.35f), P(4.15f, -3.85f), P(4.2f, -0.35f) }, MoveSpeed = 1.0f };
         private static readonly EnemySpec CoreGuard = new()
-            { Slot = 3, Patrol = new[] { P(6.0f, 0.8f), P(6.4f, 2.6f), P(5.0f, 2.9f), P(5.0f, 0.9f) }, MoveSpeed = 1.15f };
+            { Patrol = new[] { P(6.0f, 0.8f), P(6.4f, 2.6f), P(5.0f, 2.9f), P(5.0f, 0.9f) }, MoveSpeed = 1.15f };
 
         private static readonly LaserGateSpec CoreGate = new()
             { From = P(5.4f, 0.6f), To = P(5.4f, 4.05f), Period = 3f, OnSeconds = 1.5f };
@@ -110,17 +105,17 @@ namespace TactiPulse.Core
                 Hazards = new[]
                 {
                     new HazardSpec { Center = P(0.35f, -0.15f), Radius = 1.05f, Cycle = 2.4f, LiveSeconds = 1.2f },
-                    new HazardSpec { Slot = 1, Center = P(-5.3f, 0.2f), Radius = 0.7f }
+                    new HazardSpec { Center = P(-5.3f, 0.2f), Radius = 0.7f }
                 },
                 Gates = new[]
                 {
                     new LaserGateSpec { From = P(5.4f, 0.6f), To = P(5.4f, 4.05f), Period = 2.4f, OnSeconds = 1.3f },
-                    new LaserGateSpec { Slot = 1, From = P(-7.2f, -1.0f), To = P(-3.95f, -1.0f), Period = 2.8f, OnSeconds = 1.4f, Phase = 1.2f }
+                    new LaserGateSpec { From = P(-7.2f, -1.0f), To = P(-3.95f, -1.0f), Period = 2.8f, OnSeconds = 1.4f, Phase = 1.2f }
                 },
                 Turrets = new[]
                 {
                     new TurretSpec { Position = P(4.2f, 4.0f), Direction = Vector3.back, Interval = 1.5f },
-                    new TurretSpec { Slot = 1, Position = P(-7.1f, -3.3f), Direction = Vector3.right, Interval = 2.0f }
+                    new TurretSpec { Position = P(-7.1f, -3.3f), Direction = Vector3.right, Interval = 2.0f }
                 },
                 Mines = new[] { P(-2.0f, -2.6f), P(5.8f, 1.8f), P(-4.6f, -1.9f), P(2.4f, 0.0f) },
                 SlidingCover = new[]

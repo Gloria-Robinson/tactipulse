@@ -23,7 +23,7 @@ Event booths need games a stranger understands in seconds but still wants to rep
 - **Parry:** cyan shots can be reflected with perfect timing (`Q` / right mouse).
 - **Difficulty and country:** Recruit, Operative or Elite scale preview time, timer, fire rate, shot speed and damage, with a matching score multiplier. Every difficulty keeps a full run under three minutes.
 - **Evidence-based results:** score, performance title and a line-by-line breakdown come only from recorded events (cores, time banked, kills, turrets, parries, streaks, no-damage arenas, energy lost).
-- **Booth flow:** home screen, choice of nine maps, nickname screen, offline top-10 leaderboard with country and points-to-next-rank, one-key retry or next-player reset, operator reset and clear keys.
+- **Booth flow:** nickname welcome screen, offline top-10 leaderboard with country and points-to-next-rank, one-key retry or next-player reset, operator reset and clear keys.
 - **Feedback and accessibility:** synthesised sound effects, screen shake, core pulse and scan transitions; mute and reduced-effects toggles; parryable shots differ by size as well as colour.
 
 ## How we built it
@@ -31,7 +31,7 @@ Event booths need games a stranger understands in seconds but still wants to rep
 - **C#** gameplay split into a pure rules assembly (run clock, scoring, titles, leaderboard, difficulty, countries) and a presentation layer (theme tokens, HUD widget kit, procedural audio).
 - Arenas and difficulty are **data**: three authored arenas × three multiplier profiles.
 - **Unity Input System** for keyboard and mouse.
-- **Automated tests:** 47 EditMode tests on game rules and 10 PlayMode tests that drive the real scene with simulated keyboard input (movement, arena progression, full runs, every booth reset).
+- **Automated tests:** 42 EditMode tests on game rules and 8 PlayMode tests that drive the real scene with simulated keyboard input (movement, arena progression, full runs, every booth reset).
 - **JetBrains tooling:** `[FILL IN — summarise from docs/JETBRAINS_CASE_STUDY.md]`
 
 ## Challenges we ran into

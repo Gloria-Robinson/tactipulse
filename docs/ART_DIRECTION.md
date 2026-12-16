@@ -86,13 +86,18 @@ The project may use diamonds and hexagons as a shared family, but it must develo
 
 ## Unity implementation direction
 
-- Build the arena with original 2D sprites and URP 2D lighting.
-- Use Shader Graph for the preview grid, scan wipe, emissive borders, and damage vignette.
+- The arena is a 3D URP scene with a readable elevated tactical camera.
+- Use humanoid character meshes for the operative and hostile squad; avoid flat character billboards for the primary combatants.
+- Frame the combat footprint as an urban training district with low-rise facades, street props, cover and readable lanes.
+- Keep the first environment pass lightweight and procedural; replace blockout geometry with licensed, optimized environment assets as they are approved.
+- Use Shader Graph for the preview grid, scan wipe, emissive borders, and damage vignette where supported by the active URP renderer.
 - Use Unity's Particle System for parry rings, reflected trails, impacts, and the core-secured pulse.
 - Use TextMesh Pro for all interface text.
 - Build HUD components as reusable prefabs with nine-sliced original panel sprites.
 - Keep gameplay telegraphs in world space and persistent HUD information in a screen-space canvas.
 - Use a shared design-token asset for palette, typography sizes, spacing, animation timings, and glow intensity.
+
+The first human-character pass uses the included Quaternius Universal Base Characters (CC0) models. These are stylized base meshes, not photorealistic tactical soldiers. The final art pass should add licensed tactical clothing, weapons, PBR materials and a higher-detail urban environment without changing the game rules.
 
 ## Required first-pass assets
 

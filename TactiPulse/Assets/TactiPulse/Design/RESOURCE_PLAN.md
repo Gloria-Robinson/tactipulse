@@ -37,3 +37,15 @@ The CC0 Universal Base Characters pack is also integrated under `../Resources/Ch
 `Superhero_Male_FullBody` is now the operative's humanoid rig, with additional project-owned
 helmet, visor, chest armor, and pulse-rifle geometry layered on top. Its license is preserved at
 `../../ThirdParty/QuaterniusUniversalCharacters/License_Standard.txt`.
+
+
+## Human-character and urban-environment first pass
+
+The current visual implementation now instantiates the included CC0 humanoid FBX models for the operative and hostile squad instead of the former flat character sprites. A procedural urban perimeter blockout adds low-rise facades, lit windows, road markings, a utility-van silhouette and concrete barriers. This is a lightweight placeholder environment intended to establish scale and composition; it is not a photorealistic town asset pack.
+
+Next art pass:
+- replace or upgrade the base humanoids with licensed tactical operative and soldier models;
+- add rigged locomotion, aiming, firing, hit and defeat animations;
+- replace procedural facades and vehicle silhouettes with a compatible URP urban environment pack;
+- verify WebGL memory, draw calls, texture compression and shader compatibility;
+- preserve all third-party license files and record asset provenance.

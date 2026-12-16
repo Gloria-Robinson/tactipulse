@@ -1,5 +1,4 @@
 using TactiPulse.Core;
-using TactiPulse.Presentation;
 using UnityEngine;
 
 namespace TactiPulse
@@ -18,14 +17,6 @@ namespace TactiPulse
         internal Vector3 PlayerPosition => player.position;
         internal string Nickname => nickname;
         internal Difficulty CurrentDifficulty => profile.Level;
-
-        internal string MenuScreenName => menuScreen.ToString();
-        internal int MapIndex => selectedMap;
-        internal MusicTrack CurrentMusic => music.Track;
-
-        internal void ChooseMapForTests(int index) => ChooseMap(index);
-
-        internal static void ResetMapForTests() => selectedMap = 0;
 
         internal void StartRunForTests(string playerName, Difficulty difficulty)
         {

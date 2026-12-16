@@ -13,12 +13,9 @@ namespace TactiPulse
     {
         private const string MutedKey = "TactiPulse.Settings.Muted";
         private const string ReducedFxKey = "TactiPulse.Settings.ReducedEffects";
-        private const string MusicVolumeKey = "TactiPulse.Settings.MusicVolume";
-        private const string SoundVolumeKey = "TactiPulse.Settings.SoundVolume";
         private const float LowEnergyThreshold = 30f;
 
         private TactiPulseAudio audio;
-        private TactiPulseMusic music;
         private bool reducedEffects;
         private float trauma;
         private Vector3 shakeOffset;
@@ -32,14 +29,7 @@ namespace TactiPulse
 
         private void InitializeFx()
         {
-            audio = new TactiPulseAudio(gameObject)
-            {
-                Muted = PlayerPrefs.GetInt(MutedKey, 0) == 1,
-                Volume = PlayerPrefs.GetFloat(SoundVolumeKey, 1f)
-            };
-            music = TactiPulseMusic.Shared;
-            music.Muted = audio.Muted;
-            music.Volume = PlayerPrefs.GetFloat(MusicVolumeKey, 0.7f);
+            audio = new TactiPulseAudio(gameObject) { Muted = PlayerPrefs.GetInt(MutedKey, 0) == 1 };
             reducedEffects = PlayerPrefs.GetInt(ReducedFxKey, 0) == 1;
         }
 
@@ -48,17 +38,22 @@ namespace TactiPulse
         private void UpdateFx()
         {
             var keyboard = Keyboard.current;
-            // While a nickname is being typed M and V are letters, so Ctrl is required there.
-            if (keyboard != null && (!TypingNickname || keyboard.ctrlKey.isPressed))
+            // On the welcome screen M and V are typed into the nickname, so Ctrl is required there.
+            if (keyboard != null && (!onWelcome || keyboard.ctrlKey.isPressed))
             {
                 if (keyboard.mKey.wasPressedThisFrame)
-                    ToggleMute();
+                {
+                    audio.Muted = !audio.Muted;
+                    PlayerPrefs.SetInt(MutedKey, audio.Muted ? 1 : 0);
+                    audio.Play(Sfx.Click);
+                }
                 if (keyboard.vKey.wasPressedThisFrame)
-                    ToggleReducedEffects();
+                {
+                    reducedEffects = !reducedEffects;
+                    PlayerPrefs.SetInt(ReducedFxKey, reducedEffects ? 1 : 0);
+                    audio.Play(Sfx.Click);
+                }
             }
-
-            music.Play(onWelcome || runRecorded ? MusicTrack.Menu : MusicTrack.Combat);
-            music.Ducked = !onWelcome && !runRecorded && runClock.Phase == RunPhase.Preview;
 
             transitionTimer = Mathf.Max(0f, transitionTimer - Time.deltaTime);
             coreFlashTimer = Mathf.Max(0f, coreFlashTimer - Time.deltaTime);
@@ -94,35 +89,6 @@ namespace TactiPulse
             }
         }
 
-        private void ToggleMute()
-        {
-            audio.Muted = !audio.Muted;
-            music.Muted = audio.Muted;
-            PlayerPrefs.SetInt(MutedKey, audio.Muted ? 1 : 0);
-            audio.Play(Sfx.Click);
-        }
-
-        private void ToggleReducedEffects()
-        {
-            reducedEffects = !reducedEffects;
-            PlayerPrefs.SetInt(ReducedFxKey, reducedEffects ? 1 : 0);
-            audio.Play(Sfx.Click);
-        }
-
-        private void SetMusicVolume(float value)
-        {
-            music.Volume = Mathf.Clamp01(value);
-            PlayerPrefs.SetFloat(MusicVolumeKey, music.Volume);
-            audio.Play(Sfx.Click);
-        }
-
-        private void SetSoundVolume(float value)
-        {
-            audio.Volume = Mathf.Clamp01(value);
-            PlayerPrefs.SetFloat(SoundVolumeKey, audio.Volume);
-            audio.Play(Sfx.Click);
-        }
-
         /// <summary>Fade in from ink with a scan line; used whenever the screen changes.</summary>
         private void StartTransition() => transitionTimer = TactiPulseTheme.TransitionSeconds;
 
@@ -132,8 +98,8 @@ namespace TactiPulse
         {
             coreFlashTimer = 0.7f;
             audio.Play(Sfx.CoreSecured);
-            SpawnCombatFx(Map.Extraction, Lime, 0.6f, 7f);
-            SpawnAirBurst(Map.Extraction + Vector3.up * 0.4f, Lime, 0.4f, 5f);
+            SpawnCombatFx(TactiPulseArenaConfig.ExtractionPosition, Lime, 0.6f, 7f);
+            SpawnAirBurst(TactiPulseArenaConfig.ExtractionPosition + Vector3.up * 0.4f, Lime, 0.4f, 5f);
             lastPreviewSecond = -1;
         }
 
@@ -166,9 +132,8 @@ namespace TactiPulse
                 DrawRect(new Rect(width - 14f, 0f, 14f, height), Red.WithAlpha(pulse));
                 GUI.Label(new Rect(32f, height - 140f, 310f, 24f), "ENERGY CRITICAL", microStyle);
             }
-            if (onWelcome || runRecorded) return;      // Menus have their own settings panel.
             var settings = $"M // SOUND {(audio.Muted ? "OFF" : "ON")}    V // REDUCED EFFECTS {(reducedEffects ? "ON" : "OFF")}";
-            GUI.Label(new Rect(width * 0.5f - 260f, height - 30f, 520f, 20f), settings, microStyle);
+            GUI.Label(new Rect(width * 0.5f - 260f, height - 30f, 520f, 20f), onWelcome ? "CTRL+" + settings.Replace("    V", "    CTRL+V") : settings, microStyle);
         }
     }
 }

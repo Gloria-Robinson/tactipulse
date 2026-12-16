@@ -29,13 +29,7 @@ namespace TactiPulse
             AudioListener.volume = 0f;       // Silent capture, but the HUD still shows sound ON.
             reducedEffects = false;
 
-            // 0. Home and map select.
-            yield return Capture(folder, "00-home", 1.5f);
-            menuScreen = MenuScreen.Maps;
-            yield return Capture(folder, "00-maps", 1f);
-
-            // 1. Loadout: a filled-in form.
-            menuScreen = MenuScreen.Loadout;
+            // 1. Welcome: a filled-in form.
             nickname = "C9 FAN";
             countryCode = "TZ";
             profile = DifficultyProfile.For(Difficulty.Operative);
