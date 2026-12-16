@@ -80,7 +80,6 @@ namespace TactiPulse
         private void LoadStage(int index)
         {
             stageIndex = index;
-            if (staticCoverCount == 0) staticCoverCount = coverBounds.Count;
             if (stageRoot != null) Destroy(stageRoot.gameObject);
             stageRoot = new GameObject($"Arena {index + 1:00} {Stage.Name}").transform;
             stageRoot.SetParent(transform, false);
@@ -102,42 +101,44 @@ namespace TactiPulse
             coverBounds.RemoveRange(staticCoverCount, coverBounds.Count - staticCoverCount);
 
             missionComplete = false;
-            player.position = TactiPulseArenaConfig.PlayerSpawn;
+            player.position = Map.Spawn;
             BuildEnemies(Stage.Enemies);
-            foreach (var spec in Stage.Hazards) BuildHazard(spec);
-            foreach (var spec in Stage.Gates) BuildGate(spec);
-            foreach (var spec in Stage.Turrets) BuildTurret(spec);
-            foreach (var position in Stage.Mines) BuildMine(position);
-            foreach (var spec in Stage.SlidingCover) BuildSlidingCover(spec);
+            foreach (var spec in Stage.Hazards) BuildHazard(Map.Place(spec));
+            foreach (var spec in Stage.Gates) BuildGate(Map.Place(spec));
+            foreach (var spec in Stage.Turrets) BuildTurret(Map.Place(spec));
+            // Each map buries its mines somewhere else, so every map has to be memorised.
+            for (var i = 0; i < Stage.Mines.Length; i++) BuildMine(Map.Mines[i]);
+            foreach (var spec in Stage.SlidingCover) BuildSlidingCover(Map.Place(spec));
             runClock.Restart(Stage.PreviewSeconds * profile.PreviewScale, Stage.ExecuteSeconds * profile.ExecuteScale);
             if (index > 0) StartTransition();
         }
 
         private void BuildEnemies(EnemySpec[] specs)
         {
-            var hostileTexture = Resources.Load<Texture2D>("Art/Characters/Hostile_TopDown");
+            var hostileTexture = Resources.Load<Texture2D>("Art/Characters/Hostile_Angled");
             for (var i = 0; i < specs.Length; i++)
             {
                 var spec = specs[i];
+                var patrol = Map.Patrols[spec.Slot];
                 var root = new GameObject($"Hostile Soldier {i + 1}");
                 root.transform.SetParent(stageRoot, false);
-                root.transform.position = spec.Patrol[0];
+                root.transform.position = patrol[0];
                 var visual = CreateCharacterSprite(root.transform, $"Hostile Combat Render {i + 1}",
-                    hostileTexture, 520f, 0.78f + i * 0.012f);
+                    hostileTexture, 520f, 0.62f + i * 0.012f);
                 var enemy = new Enemy
                 {
                     Root = root.transform,
                     Renderers = root.GetComponentsInChildren<Renderer>(true),
                     Visual = visual,
-                    Anchor = spec.Patrol[0],
-                    PatrolPoints = spec.Patrol,
+                    Anchor = patrol[0],
+                    PatrolPoints = patrol,
                     PatrolIndex = 1,
                     MoveSpeed = spec.MoveSpeed,
                     FireTimer = 1.2f + i * 0.55f
                 };
                 enemy.TargetLine = CreateTargetLine($"Hostile {i + 1} Targeting Beam");
                 enemy.TargetLine.enabled = false;
-                enemy.PatrolPreview = CreatePatrolPreview($"Hostile {i + 1} Patrol Preview", spec.Patrol);
+                enemy.PatrolPreview = CreatePatrolPreview($"Hostile {i + 1} Patrol Preview", patrol);
                 enemies.Add(enemy);
             }
         }
@@ -173,7 +174,7 @@ namespace TactiPulse
 
         private void BuildTurret(TurretSpec spec)
         {
-            var body = CreateBox("Wall Turret", spec.Position + Vector3.up * 0.3f, new Vector3(0.55f, 0.6f, 0.55f), enemyMaterial);
+            var body = CreateBox("Wall Turret", spec.Position + Vector3.up * 0.3f, new Vector3(0.55f, 0.6f, 0.55f), coverMaterial);
             body.transform.SetParent(stageRoot, true);
             body.transform.rotation = Quaternion.LookRotation(spec.Direction, Vector3.up);
             CreatePrimitive(PrimitiveType.Cube, "Turret Barrel", body.transform, new Vector3(0f, 0.1f, 0.6f),

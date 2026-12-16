@@ -9,7 +9,7 @@ using UnityEngine.SceneManagement;
 namespace TactiPulse
 {
     /// <summary>
-    /// Playable oblique 3D arena built from the CC0 Quaternius Modular Sci-Fi MegaKit.
+    /// Playable arena seen from a fixed angled camera over pre-rendered 3D arena art.
     /// The Behance reference remains the visual language for the helmet HUD.
     /// </summary>
     public sealed partial class TactiPulseArena3D : MonoBehaviour
@@ -42,6 +42,22 @@ namespace TactiPulse
         private Material mintMaterial;
         private Material redMaterial;
         private Material limeMaterial;
+        private const float CameraDistance = 40f;
+        private const float OverviewSize = 6.7f;
+        private const float OverviewRaise = 0.45f;
+        private const float ArenaHalfWidth = 10.6f;
+        private const float FollowSize = 5.4f;
+        private const float FollowAmount = 0.6f;
+
+        private static readonly Quaternion ViewRotation =
+            Quaternion.Euler(TactiPulseArenaConfig.CameraPitch, TactiPulseArenaConfig.CameraYaw, 0f);
+        private static readonly Vector3 ViewForward = ViewRotation * Vector3.forward;
+        private static readonly Vector3 ViewRight = ViewRotation * Vector3.right;
+        private static readonly Vector3 ViewUp = ViewRotation * Vector3.up;
+
+        private Material deckMaterial;
+        private Transform extractionDevice;
+        private Light keyLight;
         private Texture2D pixel;
         private TactiPulseHud hud;
         private GUIStyle titleStyle;
@@ -109,9 +125,23 @@ namespace TactiPulse
             BuildArena();
             BuildPlayer();
             InitializeBooth();
+            ApplyMap();
             LoadStage(0);
             StartScreenshotModeIfRequested();
         }
+
+#if UNITY_EDITOR
+        /// <summary>
+        /// Saving a script during Play reloads the code and empties this object. Awake does not run
+        /// again, so start the scene over instead of filling the Console with errors.
+        /// </summary>
+        private void OnEnable()
+        {
+            if (audio != null) return;
+            enabled = false;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
+#endif
 
         private void Update()
         {
@@ -206,16 +236,18 @@ namespace TactiPulse
                 cameraObject.tag = "MainCamera";
                 arenaCamera = cameraObject.AddComponent<Camera>();
             }
+            // Without a listener Unity plays nothing at all, neither music nor effects.
+            if (FindAnyObjectByType<AudioListener>() == null) arenaCamera.gameObject.AddComponent<AudioListener>();
             arenaCamera.orthographic = true;
-            arenaCamera.orthographicSize = 5.35f;
+            arenaCamera.orthographicSize = OverviewSize;
             arenaCamera.nearClipPlane = 0.1f;
             arenaCamera.farClipPlane = 120f;
             arenaCamera.clearFlags = CameraClearFlags.SolidColor;
             arenaCamera.backgroundColor = Ink;
             arenaCamera.allowDynamicResolution = false;
             arenaCamera.allowMSAA = true;
-            arenaCamera.transform.position = new Vector3(0f, 18f, -3.8f);
-            arenaCamera.transform.rotation = Quaternion.Euler(78f, 0f, 0f);
+            arenaCamera.transform.rotation = ViewRotation;
+            arenaCamera.transform.position = -ViewForward * CameraDistance;
         }
 
         private void BuildLighting()
@@ -230,6 +262,7 @@ namespace TactiPulse
             keyObject.transform.SetParent(transform, false);
             keyObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
             var key = keyObject.AddComponent<Light>();
+            keyLight = key;
             key.type = LightType.Directional;
             key.color = Hex("B9F5E2");
             key.intensity = 1.65f;
@@ -247,29 +280,27 @@ namespace TactiPulse
 
         private void BuildArena()
         {
-            var arenaTexture = Resources.Load<Texture2D>("Art/TactiPulseArena");
-            var deck = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            deck.name = "Approved Top-Down Arena Deck";
+            // The arena picture stands behind everything, square to the camera. The camera is
+            // orthographic, so the picture lines up with world positions wherever the view moves.
+            var deck = GameObject.CreatePrimitive(PrimitiveType.Quad);
+            deck.name = "Arena Picture";
             deck.transform.SetParent(transform, false);
-            deck.transform.position = new Vector3(0f, -0.06f, 0f);
-            deck.transform.localScale = new Vector3(1.8f, 1f, 1.0125f);
+            deck.transform.rotation = ViewRotation;
+            deck.transform.position = ViewForward * 30f + ViewUp * TactiPulseArenaConfig.ArtRaise;
+            deck.transform.localScale = new Vector3(TactiPulseArenaConfig.ArtWidth, TactiPulseArenaConfig.ArtHeight, 1f);
             var deckRenderer = deck.GetComponent<Renderer>();
-            deckRenderer.sharedMaterial = MakeTexturedMaterial("Approved Arena Art", arenaTexture);
+            deckMaterial = MakeTexturedMaterial("Arena Picture", null);    // ApplyMap assigns the art.
+            deckMaterial.renderQueue = 1000;                               // Before the occluders.
+            deckRenderer.sharedMaterial = deckMaterial;
             var deckCollider = deck.GetComponent<Collider>();
             if (deckCollider != null) Destroy(deckCollider);
-
-            // Real raised cover is aligned to the three blocks painted into the approved arena art.
-            // The same bounds drive movement, projectile collision and enemy line-of-sight.
-            AddCoverBlock("North Barricade", new Vector3(-0.85f, 0f, 1.65f), new Vector3(3.0f, 0.52f, 0.92f));
-            AddCoverBlock("West Barricade", new Vector3(-3.45f, 0f, -0.55f), new Vector3(0.92f, 0.52f, 2.05f));
-            AddCoverBlock("South Barricade", new Vector3(2.35f, 0f, -1.55f), new Vector3(2.85f, 0.52f, 0.92f));
 
             BuildExtractionDevice(TactiPulseArenaConfig.ExtractionPosition);
         }
 
         private void BuildExtractionDevice(Vector3 center)
         {
-            CreateGameplaySprite("Extraction Core Assembly", Resources.Load<Texture2D>("Art/Gameplay/ExtractionCore"),
+            extractionDevice = CreateGameplaySprite("Extraction Core Assembly", Resources.Load<Texture2D>("Art/Gameplay/ExtractionCore"),
                 center + Vector3.up * 0.12f, 0.78f, 8);
         }
 
@@ -345,7 +376,7 @@ namespace TactiPulse
             root.transform.position = TactiPulseArenaConfig.PlayerSpawn;
             player = root.transform;
             playerVisual = CreateCharacterSprite(root.transform, "Operative Combat Render",
-                Resources.Load<Texture2D>("Art/Characters/Operative_TopDown"), 520f, 0.55f);
+                Resources.Load<Texture2D>("Art/Characters/Operative_Angled"), 520f, 0.55f);
             var muzzle = new GameObject("Operative Muzzle");
             muzzle.transform.SetParent(root.transform, false);
             muzzle.transform.localPosition = new Vector3(0.5f, 0.78f, 0.72f);
@@ -359,7 +390,9 @@ namespace TactiPulse
             var spriteObject = new GameObject(label);
             spriteObject.transform.SetParent(owner, false);
             spriteObject.transform.localPosition = new Vector3(0f, 0.08f, 0f);
-            spriteObject.transform.localScale = Vector3.one * scale;
+            // Characters stand upright so cover hides them correctly; stretching the height
+            // cancels the squash from looking down at them.
+            spriteObject.transform.localScale = new Vector3(scale, scale / Mathf.Cos(TactiPulseArenaConfig.CameraPitch * Mathf.Deg2Rad), scale);
             var renderer = spriteObject.AddComponent<SpriteRenderer>();
             renderer.sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height),
                 new Vector2(0.5f, 0.06f), pixelsPerUnit, 0u, SpriteMeshType.FullRect);
@@ -369,23 +402,19 @@ namespace TactiPulse
 
         private void UpdateCharacterBillboards()
         {
-            if (arenaCamera == null) return;
-            var facing = Quaternion.LookRotation(-arenaCamera.transform.forward, arenaCamera.transform.up);
-            if (playerVisual != null)
-            {
-                playerVisual.rotation = facing;
-                var playerRenderer = playerVisual.GetComponent<SpriteRenderer>();
-                if (playerRenderer != null && Mathf.Abs(player.forward.x) > 0.08f)
-                    playerRenderer.flipX = player.forward.x < 0f;
-            }
-            foreach (var enemy in enemies)
-            {
-                if (enemy.Visual == null) continue;
-                enemy.Visual.rotation = facing;
-                var enemyRenderer = enemy.Visual.GetComponent<SpriteRenderer>();
-                if (enemyRenderer != null && Mathf.Abs(enemy.Root.forward.x) > 0.08f)
-                    enemyRenderer.flipX = enemy.Root.forward.x < 0f;
-            }
+            var upright = Quaternion.Euler(0f, TactiPulseArenaConfig.CameraYaw, 0f);
+            FaceOnScreen(playerVisual, player, upright, true);
+            foreach (var enemy in enemies) FaceOnScreen(enemy.Visual, enemy.Root, upright, false);
+        }
+
+        /// <summary>Stand the sprite up towards the camera and flip it to the side it is aiming at.</summary>
+        private static void FaceOnScreen(Transform visual, Transform owner, Quaternion upright, bool artFacesRight)
+        {
+            if (visual == null) return;
+            visual.rotation = upright;
+            var side = Vector3.Dot(owner.forward, ViewRight);
+            var sprite = visual.GetComponent<SpriteRenderer>();
+            if (sprite != null && Mathf.Abs(side) > 0.08f) sprite.flipX = side > 0f != artFacesRight;
         }
 
         private void UpdatePlayer()
@@ -398,6 +427,7 @@ namespace TactiPulse
             if (keyboard.aKey.isPressed || keyboard.leftArrowKey.isPressed) move.x -= 1f;
             if (keyboard.dKey.isPressed || keyboard.rightArrowKey.isPressed) move.x += 1f;
             if (move.sqrMagnitude > 1f) move.Normalize();
+            move = Quaternion.Euler(0f, TactiPulseArenaConfig.CameraYaw, 0f) * move;    // Keys follow the screen.
             var candidate = player.position + move * (TactiPulseArenaConfig.PlayerMoveSpeed * Time.deltaTime);
             // Keep the whole character silhouette inside the illuminated deck,
             // not merely its ground pivot inside the outer HUD frame.
@@ -448,7 +478,7 @@ namespace TactiPulse
                 audio.Play(Sfx.Shot);
             }
 
-            if ((player.position - TactiPulseArenaConfig.ExtractionTriggerPosition).sqrMagnitude <
+            if ((player.position - Map.ExtractionTrigger).sqrMagnitude <
                 TactiPulseArenaConfig.ExtractionTriggerRadiusSquared && ActiveEnemyCount == 0)
                 missionComplete = true;
         }
@@ -611,11 +641,26 @@ namespace TactiPulse
         private void UpdateCamera()
         {
             if (arenaCamera == null || player == null) return;
-            var target = new Vector3(player.position.x * 0.035f, 18f, -3.8f + player.position.z * 0.035f);
+            // Preview shows the whole arena; Execute moves in and follows the operative.
+            var overview = onWelcome || runRecorded || runClock.Phase == RunPhase.Preview;
+            var aspect = Mathf.Max(0.5f, arenaCamera.aspect);
+            var wide = Mathf.Max(OverviewSize, ArenaHalfWidth / aspect);
+            var size = overview ? wide : Mathf.Min(wide, FollowSize);
+            var focus = ViewUp * OverviewRaise;
+            if (!overview)
+            {
+                var roomX = Mathf.Max(0f, TactiPulseArenaConfig.ArtWidth * 0.5f - size * aspect);
+                var roomY = Mathf.Max(0f, TactiPulseArenaConfig.ArtHeight * 0.5f - size);
+                var x = Mathf.Clamp(Vector3.Dot(player.position, ViewRight) * FollowAmount, -roomX, roomX);
+                var y = Mathf.Clamp(Vector3.Dot(player.position, ViewUp) * FollowAmount + 0.3f,
+                    TactiPulseArenaConfig.ArtRaise - roomY, TactiPulseArenaConfig.ArtRaise + roomY);
+                focus = ViewRight * x + ViewUp * y;
+            }
+            var ease = reducedEffects ? 1f : 1f - Mathf.Exp(-4f * Time.deltaTime);
             var settled = arenaCamera.transform.position - appliedShake;
-            arenaCamera.transform.position = Vector3.Lerp(settled, target, Time.deltaTime * 2f) + shakeOffset;
+            arenaCamera.orthographicSize = Mathf.Lerp(arenaCamera.orthographicSize, size, ease);
+            arenaCamera.transform.position = Vector3.Lerp(settled, focus - ViewForward * CameraDistance, ease) + shakeOffset;
             appliedShake = shakeOffset;
-            arenaCamera.transform.rotation = Quaternion.Euler(78f, 0f, 0f);
         }
 
         private GameObject CreatePrimitive(PrimitiveType type, string label, Transform parent, Vector3 localPosition,
@@ -788,27 +833,34 @@ namespace TactiPulse
             GUI.matrix = Matrix4x4.Scale(Vector3.one * scale);
             var width = Screen.width / scale;
             var height = Screen.height / scale;
-            DrawFrame(width, height);
             // Menu screens own the whole display: no gameplay HUD behind them.
             if (onWelcome || runRecorded)
             {
-                if (onWelcome) DrawWelcome(width, height);
+                if (onWelcome) DrawMenu(width, height);
                 else DrawResultsCard(width, height);
                 DrawScreenFx(width, height);
                 hud.Transition(width, height, transitionTimer, reducedEffects);
                 GUI.matrix = previous;
                 return;
             }
+            DrawWeather(width, height, 0.75f);
+            // Dark bands keep the HUD readable over bright arenas such as snow.
+            hud.FadeDown(new Rect(0f, 0f, width, 130f), TactiPulseTheme.Coal.WithAlpha(0.88f));
+            hud.FadeUp(new Rect(0f, height - 130f, width, 130f), TactiPulseTheme.Coal.WithAlpha(0.8f));
+            DrawFrame(width, height);
             GUI.Label(new Rect(width * 0.5f - 220f, 18f, 440f, 20f), "SECURITY LVL 03  |  COMBAT LINK ACTIVE", microStyle);
             GUI.Label(new Rect(width * 0.5f - 140f, 37f, 280f, 42f), HudTimerText(), titleStyle);
-            GUI.Label(new Rect(32f, 29f, 300f, 18f), $"TACTIPULSE.OS // ARENA {stageIndex + 1:00}/{TactiPulseArenaStages.All.Length:00} // {Stage.Name}", microStyle);
+            GUI.Label(new Rect(32f, 29f, 300f, 18f), $"{Map.Name} // ARENA {stageIndex + 1:00}/{TactiPulseArenaStages.All.Length:00} // {Stage.Name}", microStyle);
             GUI.Label(new Rect(width - 332f, 29f, 300f, 18f), $"HOSTILES {ActiveEnemyCount:00} // SIGNAL STABLE", microStyle);
             DrawPanel(new Rect(32f, height - 108f, 310f, 70f), Mint, $"SUIT ENERGY  {health:000}");
             if (!onWelcome)
             {
-                GUI.Label(new Rect(32f, 52f, 300f, 30f), $"SCORE {TactiPulseScoreRules.Score(stats, profile.ScoreMultiplier):N0}", numberStyle);
+                // Mirrored maps extract at the top left, so the score moves right to keep the core clear.
+                var right = new GUIStyle(numberStyle) { alignment = TextAnchor.MiddleRight };
+                var scoreRect = new Rect(Map.Mirrored ? width - 332f : 32f, 52f, 300f, 30f);
+                GUI.Label(scoreRect, $"SCORE {TactiPulseScoreRules.Score(stats, profile.ScoreMultiplier):N0}", Map.Mirrored ? right : numberStyle);
                 if (stats.Streak > 1)
-                    GUI.Label(new Rect(width - 332f, 52f, 300f, 30f), $"STREAK x{stats.Streak}", numberStyle);
+                    GUI.Label(new Rect(width - 332f, Map.Mirrored ? 76f : 52f, 300f, 30f), $"STREAK x{stats.Streak}", Map.Mirrored ? right : numberStyle);
             }
             DrawPanel(new Rect(width - 252f, height - 108f, 220f, 70f), ActiveEnemyCount == 0 ? Lime : Red,
                 ActiveEnemyCount == 0 ? "REACH EXTRACTION" : "THREATS ACTIVE");
@@ -816,9 +868,11 @@ namespace TactiPulse
                 Stage.ParryEveryNthShot > 0
                     ? "MOVE // WASD   AIM // MOUSE   FIRE // CLICK OR SPACE   PARRY CYAN // Q OR RMB"
                     : "MOVE // WASD    AIM // MOUSE    FIRE // CLICK OR SPACE", microStyle);
-            DrawWorldLabel(player, "OPERATIVE 01", Mint, width, height, scale);
+            DrawWorldLabel(extractionDevice, 1.1f, "EXIT", ActiveEnemyCount == 0 ? TactiPulseTheme.Gold : TactiPulseTheme.Ash,
+                width, height, scale);
+            DrawWorldLabel(player, 2.35f, "OPERATIVE 01", TactiPulseTheme.Signal, width, height, scale);
             for (var i = 0; i < enemies.Count; i++)
-                if (enemies[i].Alive) DrawWorldLabel(enemies[i].Root, $"HOSTILE {i + 1:00}", Red, width, height, scale);
+                if (enemies[i].Alive) DrawWorldLabel(enemies[i].Root, 2.6f, $"HOSTILE {i + 1:00}", Hex("FF6B62"), width, height, scale);
             DrawAimReticle(width, height, scale);
             if (parryFlashTimer > 0f)
             {
@@ -905,19 +959,20 @@ namespace TactiPulse
             GUI.matrix = previousMatrix;
         }
 
-        private void DrawWorldLabel(Transform target, string label, Color color, float width, float height, float scale)
+        /// <summary>Name tag above a unit's head. Stays on the screen edge when its owner is out of view.</summary>
+        private void DrawWorldLabel(Transform target, float headHeight, string label, Color color, float width, float height, float scale)
         {
             if (target == null || arenaCamera == null) return;
-            var screen = arenaCamera.WorldToScreenPoint(target.position);
+            var screen = arenaCamera.WorldToScreenPoint(target.position + Vector3.up * headHeight);
             if (screen.z <= 0f) return;
-            var x = screen.x / scale;
-            var y = height - screen.y / scale;
-            var rect = new Rect(Mathf.Clamp(x - 58f, 24f, width - 140f), Mathf.Clamp(y - 38f, 72f, height - 142f), 116f, 18f);
-            var previous = GUI.color;
-            GUI.color = color;
-            GUI.Label(rect, label, microStyle);
-            DrawRect(new Rect(rect.x + 24f, rect.y + 16f, rect.width - 48f, 2f), color.WithAlpha(0.72f));
-            GUI.color = previous;
+            var style = new GUIStyle(microStyle) { normal = { textColor = color } };
+            var tagWidth = style.CalcSize(new GUIContent(label)).x + 16f;
+            var x = Mathf.Clamp(screen.x / scale - tagWidth * 0.5f, 26f, width - tagWidth - 26f);
+            var y = Mathf.Clamp(height - screen.y / scale - 20f, 88f, height - 142f);
+            var rect = new Rect(x, y, tagWidth, 18f);
+            DrawRect(rect, TactiPulseTheme.Coal.WithAlpha(0.72f));
+            DrawRect(new Rect(rect.x, rect.yMax, rect.width, 2f), color);
+            GUI.Label(rect, label, style);
         }
 
         private void InitializeGui()

@@ -261,6 +261,84 @@ namespace TactiPulse.Tests
         }
     }
 
+    public sealed class MapTests
+    {
+        private static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+
+        private static bool InCover(ArenaMap map, Vector3 point)
+        {
+            foreach (var (center, size) in map.Cover)
+                if (Mathf.Abs(point.x - center.x) < size.x * 0.5f && Mathf.Abs(point.z - center.z) < size.z * 0.5f) return true;
+            return false;
+        }
+
+        [Test]
+        public void EveryMap_HasUniqueNameAndArt()
+        {
+            var names = new System.Collections.Generic.HashSet<string>();
+            foreach (var map in TactiPulseMaps.All)
+            {
+                Assert.IsTrue(names.Add(map.Name), map.Name);
+                Assert.IsNotNull(Resources.Load<Texture2D>("Art/Arenas/" + map.Id), $"{map.Name} picture");
+            }
+        }
+
+        [Test]
+        public void EveryMap_SuppliesAPosition_ForEveryThreat()
+        {
+            foreach (var map in TactiPulseMaps.All)
+                foreach (var stage in TactiPulseArenaStages.All)
+                {
+                    foreach (var spec in stage.Enemies) Assert.AreEqual(4, map.Patrols[spec.Slot].Length, map.Name);
+                    foreach (var spec in stage.Hazards) Assert.DoesNotThrow(() => map.Place(spec), map.Name);
+                    foreach (var spec in stage.Gates) Assert.DoesNotThrow(() => map.Place(spec), map.Name);
+                    foreach (var spec in stage.Turrets) Assert.DoesNotThrow(() => map.Place(spec), map.Name);
+                    Assert.GreaterOrEqual(map.Mines.Length, stage.Mines.Length, map.Name);
+                }
+        }
+
+        [Test]
+        public void NothingStartsInsideCover()
+        {
+            foreach (var map in TactiPulseMaps.All)
+            {
+                Assert.IsFalse(InCover(map, map.Spawn), $"{map.Name} spawn");
+                Assert.IsFalse(InCover(map, map.Extraction), $"{map.Name} exit");
+                foreach (var route in map.Patrols)
+                    foreach (var point in route) Assert.IsFalse(InCover(map, point), $"{map.Name} patrol {point}");
+                foreach (var mine in map.Mines)
+                {
+                    Assert.IsFalse(InCover(map, mine), $"{map.Name} mine {mine}");
+                    Assert.Greater(Flat(mine, map.Spawn), 1f, $"{map.Name} mine on the spawn");
+                    Assert.Greater(Flat(mine, map.ExtractionTrigger), 1.2f, $"{map.Name} mine on the exit");
+                }
+            }
+        }
+    }
+
+    public sealed class OnlineBoardTests
+    {
+        [Test]
+        public void Address_IsTheFirstSecureLine_AndEmptyMeansOffline()
+        {
+            Assert.AreEqual("", TactiPulseOnlineBoard.ReadAddress("Paste the address below\n\n"));
+            Assert.AreEqual("https://a.workers.dev", TactiPulseOnlineBoard.ReadAddress("note\r\nhttps://a.workers.dev/\r\n"));
+            Assert.AreEqual("", TactiPulseOnlineBoard.ReadAddress("http://not-secure.example"));
+        }
+
+        [Test]
+        public void Board_ReadsTheServersAnswer()
+        {
+            var board = TactiPulseOnlineBoard.ReadBoard("{\"entries\":[{\"id\":\"x\",\"nickname\":\"ASHA\",\"country\":\"TZ\",\"map\":\"HANGAR 9\"," +
+                                                        "\"difficulty\":\"ELITE\",\"score\":9120,\"cores\":3,\"playedAt\":1797433200000}]}");
+            Assert.AreEqual(1, board.Count);
+            Assert.AreEqual("ASHA", board[0].Nickname);
+            Assert.AreEqual(9120, board[0].Score);
+            Assert.AreEqual(2026, new System.DateTime(board[0].Timestamp).Year);
+            Assert.IsEmpty(TactiPulseOnlineBoard.ReadBoard("not json"));
+        }
+    }
+
     public sealed class CountryTests
     {
         [Test]
