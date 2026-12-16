@@ -22,6 +22,18 @@ namespace TactiPulse.Combat
             return false;
         }
 
+        /// <summary>
+        /// Ground-plane circle test. Height is ignored so a chest-height bolt still
+        /// hits a unit whose pivot sits on the floor, and a round hazard only hurts
+        /// inside the disc that is drawn for it.
+        /// </summary>
+        internal static bool WithinFlatRadius(Vector3 center, Vector3 point, float radius)
+        {
+            var dx = point.x - center.x;
+            var dz = point.z - center.z;
+            return dx * dx + dz * dz <= radius * radius;
+        }
+
         internal static bool TryGetFirstHit(IReadOnlyList<Bounds> volumes, Vector3 from, Vector3 to,
             out Vector3 hitPoint)
         {

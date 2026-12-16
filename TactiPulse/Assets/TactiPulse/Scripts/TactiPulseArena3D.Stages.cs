@@ -23,13 +23,19 @@ namespace TactiPulse
         private const float ParryRadius = 1.35f;
         private const float ParryCooldown = 0.45f;
         private const float UnitSpacing = 0.75f;
+        // Drawn and damaging radius of a hazard field relative to its authored radius.
+        // Matches the footprint of the original projected hazard art.
+        private const float HazardFieldScale = 1.375f;
 
         private sealed class HazardZone
         {
             public HazardSpec Spec;
-            public Bounds Bounds;
+            public float FieldRadius;
             public Renderer Renderer;
             public bool Live;
+            public bool Hurting;
+            public Light Glow;
+            public LineRenderer Edge;
         }
 
         private sealed class LaserGate
@@ -92,8 +98,10 @@ namespace TactiPulse
                 if (enemy.Root != null) Destroy(enemy.Root.gameObject);
             }
             enemies.Clear();
-            foreach (var pulse in pulses) Destroy(pulse.Root.gameObject);
+            foreach (var pulse in pulses) ReleasePulse(pulse);
             pulses.Clear();
+            ClearCombatDebris();
+            playerVelocity = Vector3.zero;
             hazards.Clear();
             gates.Clear();
             turrets.Clear();
@@ -125,20 +133,19 @@ namespace TactiPulse
                 root.transform.position = spec.Patrol[0];
                 var model = i % 2 == 0 ? maleModel : femaleModel;
                 var visual = CreateCharacterModel(root.transform, $"Hostile 3D Character {i + 1}", model,
-                    new Vector3(0.82f, 1.65f, 0.82f), enemyMaterial);
+                    HostileHeight, enemyMaterial);
                 var enemy = new Enemy
                 {
                     Root = root.transform,
                     Renderers = root.GetComponentsInChildren<Renderer>(true),
                     Visual = visual,
-                    VisualBasePosition = visual != null ? visual.localPosition : Vector3.zero,
-                    MotionPhase = i * 1.3f,
                     Anchor = spec.Patrol[0],
                     PatrolPoints = spec.Patrol,
                     PatrolIndex = 1,
                     MoveSpeed = spec.MoveSpeed,
                     FireTimer = 1.2f + i * 0.55f
                 };
+                ArmHostile(enemy);
                 enemy.TargetLine = CreateTargetLine($"Hostile {i + 1} Targeting Beam");
                 enemy.TargetLine.enabled = false;
                 enemy.PatrolPreview = CreatePatrolPreview($"Hostile {i + 1} Patrol Preview", spec.Patrol);
@@ -149,15 +156,31 @@ namespace TactiPulse
         private void BuildHazard(HazardSpec spec)
         {
             var hazardMaterial = MakeMaterial("Hazard Projection", Hex("8C2025"), 0.48f);
+            // The same radius draws the field and drives the damage check, so the
+            // operative is hurt exactly inside the red disc and nowhere else.
+            var fieldRadius = spec.Radius * HazardFieldScale;
             var field = CreatePrimitive(PrimitiveType.Cylinder, "Critical Hazard Projection", stageRoot,
                 spec.Center + Vector3.up * 0.04f,
-                new Vector3(spec.Radius * 2f, 0.035f, spec.Radius * 2f), hazardMaterial);
+                new Vector3(fieldRadius * 2f, 0.035f, fieldRadius * 2f), hazardMaterial);
+            // A bright emitter ring marks the exact damage edge; the disc inside stays a dim projection.
+            var edge = CreateTargetLine("Hazard Edge");
+            edge.transform.SetParent(stageRoot, false);
+            edge.loop = true;
+            edge.widthMultiplier = 0.07f;
+            edge.positionCount = 56;
+            for (var i = 0; i < edge.positionCount; i++)
+            {
+                var angle = i * Mathf.PI * 2f / edge.positionCount;
+                edge.SetPosition(i, spec.Center + new Vector3(Mathf.Cos(angle) * fieldRadius, 0.075f, Mathf.Sin(angle) * fieldRadius));
+            }
             hazards.Add(new HazardZone
             {
                 Spec = spec,
-                Bounds = new Bounds(new Vector3(spec.Center.x, 0.5f, spec.Center.z),
-                    new Vector3(spec.Radius * 2.75f, 2f, spec.Radius * 2.75f)),
-                Renderer = field.GetComponent<Renderer>()
+                FieldRadius = fieldRadius,
+                Edge = edge,
+                Renderer = field.GetComponent<Renderer>(),
+                Glow = AddPointLight("Hazard Glow", spec.Center + Vector3.up * 0.6f, Hex("FF3B30"), 6f,
+                    fieldRadius * 2.4f, stageRoot)
             });
         }
 
@@ -166,6 +189,7 @@ namespace TactiPulse
             var beam = CreateTargetLine("Laser Gate");
             beam.transform.SetParent(stageRoot, false);
             beam.widthMultiplier = 0.09f;
+            beam.material = MakeLineMaterial(new Color(3.2f, 3.2f, 3.2f, 1f));   // HDR so the beam blooms.
             beam.SetPosition(0, spec.From + Vector3.up * 0.3f);
             beam.SetPosition(1, spec.To + Vector3.up * 0.3f);
             CreateBox("Laser Emitter", spec.From + Vector3.up * 0.2f, Vector3.one * 0.3f, redMaterial).transform.SetParent(stageRoot, true);
@@ -210,18 +234,27 @@ namespace TactiPulse
             parryCooldown = Mathf.Max(0f, parryCooldown - Time.deltaTime);
             parryFlashTimer = Mathf.Max(0f, parryFlashTimer - Time.deltaTime);
 
-            hazardBounds.Clear();
             foreach (var hazard in hazards)
             {
                 var cycle = hazard.Spec.Cycle;
                 var local = cycle > 0f ? Mathf.Repeat(t, cycle) : 0f;
                 hazard.Live = cycle <= 0f || local >= cycle - hazard.Spec.LiveSeconds;
                 var warning = cycle > 0f && !hazard.Live && local >= cycle - hazard.Spec.LiveSeconds - 0.6f;
-                if (hazard.Live && executing) hazardBounds.Add(hazard.Bounds);
+                hazard.Hurting = hazard.Live && executing;
+                var pulse = Mathf.PingPong(elapsed * 6f, 1f);
                 if (hazard.Renderer != null)
-                    hazard.Renderer.material.color = !executing || hazard.Live ? Hex("D62C32")
-                        : warning ? Color.Lerp(Hex("552024"), Hex("FF684F"), Mathf.PingPong(elapsed * 6f, 1f))
-                        : Hex("35171B");
+                    hazard.Renderer.material.color = !executing || hazard.Live ? Hex("5A1418")
+                        : warning ? Color.Lerp(Hex("2A0D10"), Hex("6E2018"), pulse)
+                        : Hex("1E0B0D");
+                if (hazard.Edge != null)
+                {
+                    var edgeColor = !executing || hazard.Live ? Hex("FF3B30") * 2.4f
+                        : warning ? Color.Lerp(Hex("552024"), Hex("FF8A4F") * 2.2f, pulse)
+                        : Hex("4A1A1E");
+                    hazard.Edge.startColor = hazard.Edge.endColor = edgeColor;
+                }
+                if (hazard.Glow != null)
+                    hazard.Glow.intensity = !executing || hazard.Live ? 7f : warning ? 1f + pulse * 5f : 0.4f;
             }
 
             foreach (var gate in gates)
@@ -343,6 +376,14 @@ namespace TactiPulse
                 audio.Play(Sfx.Parry);
                 SpawnAirBurst(pulse.Root.position, Cyan, 0.3f, 4f);
             }
+        }
+
+        private bool InsideHazard(Vector3 point)
+        {
+            foreach (var hazard in hazards)
+                if (hazard.Hurting && TactiPulseCombatRules.WithinFlatRadius(hazard.Spec.Center, point, hazard.FieldRadius))
+                    return true;
+            return false;
         }
 
         private void AddSolid(Vector3 center, Vector3 size)

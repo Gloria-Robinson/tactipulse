@@ -1,0 +1,13 @@
+<!--
+  GameObject.CreatePrimitive adds a collider to every primitive it makes. The game
+  removes them straight away, but the classes must still exist in the player, or
+  WebGL's engine-code stripping logs "Can't add component ... doesn't exist".
+-->
+<linker>
+  <assembly fullname="UnityEngine.PhysicsModule">
+    <type fullname="UnityEngine.BoxCollider" preserve="all"/>
+    <type fullname="UnityEngine.SphereCollider" preserve="all"/>
+    <type fullname="UnityEngine.CapsuleCollider" preserve="all"/>
+    <type fullname="UnityEngine.MeshCollider" preserve="all"/>
+  </assembly>
+</linker>

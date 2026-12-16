@@ -86,26 +86,29 @@ The project may use diamonds and hexagons as a shared family, but it must develo
 
 ## Unity implementation direction
 
-- Build the arena with original 2D sprites and URP 2D lighting.
-- Use Shader Graph for the preview grid, scan wipe, emissive borders, and damage vignette.
-- Use Unity's Particle System for parry rings, reflected trails, impacts, and the core-secured pulse.
-- Use TextMesh Pro for all interface text.
-- Build HUD components as reusable prefabs with nine-sliced original panel sprites.
-- Keep gameplay telegraphs in world space and persistent HUD information in a screen-space canvas.
-- Use a shared design-token asset for palette, typography sizes, spacing, animation timings, and glow intensity.
+The project began as a 2D sprite concept. The playable game is now a 3D URP scene; this section describes the current direction and how it is implemented today.
+
+- Build the arena as a 3D scene viewed through a tilted, narrow-FOV perspective tactical camera that keeps the whole deck in frame at every aspect ratio.
+- The setting is a gritty sci-fi training facility: worn PBR metal and concrete (Poly Haven, CC0), cool overhead fluorescents, warm work lights on the back wall, light fog and HDRI reflections, then neutral tonemapping, bloom on the signal colours, a teal-shadow / warm-highlight grade and a vignette. Reduced effects also removes film grain and chromatic aberration.
+- Use animated 3D characters for the combatants, never flat billboards. Both sides are CC0 Quaternius humanoids with bone-attached armour (helmet, visor, chest rig, backpack, pads), animated with the CC0 Universal Animation Library: the operative wears pale plate with a mint visor, hostiles dark suits with oxblood plate and red visors.
+- Cover, laser emitters, turrets, sliding cover and the extraction core are physical 3D volumes. Thin muted mint edges outline cover so the rusted plate keeps its volume.
+- The damaging area of a hazard is exactly the disc that is drawn for it; a bright emitter ring marks its edge.
+- Weapons feel physical: muzzle flash that lights the surroundings, smoke, ejected brass cells that bounce, sparks and scorch marks on impact, a small camera kick. Cover is chest high so it visibly stops rifle-height shots.
+- Movement reads as weight: acceleration and braking, legs that follow the travel direction while the torso holds the aim, slower strafing and backpedalling.
+- The facility is alive but calm: drifting dust, venting steam, one flickering tube (disabled by reduced effects for photosensitive players) and an alarm beacon that turns mint when extraction opens.
+- Keep gameplay telegraphs in world space (patrol routes, targeting beams, laser gates, hazards) and persistent information in the screen-space HUD. World labels sit above the characters' heads.
+- Keep colours in the shared theme tokens (`TactiPulseTheme`).
+
+Planned, not yet implemented: Shader Graph preview grid and scan wipe, Particle System effects, TextMesh Pro text and HUD prefabs. Today the effects are runtime primitives, line and trail renderers and short-lived point lights, and the HUD is immediate-mode GUI with the Oswald font.
 
 ## Required first-pass assets
 
-1. Player triangle sprite and parry ring
-2. Core sprite with idle and secured states
-3. Emitter sprite with charge and disabled states
-4. Explosion, laser, and projectile telegraphs
-5. Three cover-block silhouettes
-6. Preview-grid material
-7. Score, timer, combo, and energy HUD prefabs
-8. Results cards and leaderboard rows
-9. Warning, parry, core, route, and damage icons
-10. Screen transitions for Preview, Execute, Damage, and Core Secured
+The original 2D sprite list (player triangle, core, emitter and cover sprites) has been replaced by runtime 3D geometry. The remaining items below are still open:
+
+1. Preview-grid material
+2. Score, timer, combo, and energy HUD prefabs
+3. Warning, parry, core, route, and damage icons
+4. Animated character set (idle, walk, aim, fire, hit, defeat)
 
 ## Acceptance criteria
 

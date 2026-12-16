@@ -1,0 +1,15 @@
+Poly Haven assets used by TactiPulse - CC0 1.0 Universal (public domain)
+https://polyhaven.com/license  /  https://creativecommons.org/publicdomain/zero/1.0/
+
+Downloaded 2026-12-16 at 1k resolution from https://polyhaven.com via api.polyhaven.com.
+The _mask.png files are derived: R = metalness, G = ambient occlusion, A = 1 - roughness
+(packed from Poly Haven's ARM map for the URP Lit shader).
+
+Textures (Art/Surfaces/):
+- metal_plate             by Rob Tuytel                      https://polyhaven.com/a/metal_plate        (deck)
+- green_metal_rust        by Rob Tuytel                      https://polyhaven.com/a/green_metal_rust   (cover)
+- metal_plate_02          by Rob Tuytel                      https://polyhaven.com/a/metal_plate_02     (wall panels)
+- concrete_floor_worn_001 by Dimitrios Savva, Rico Cilliers  https://polyhaven.com/a/concrete_floor_worn_001
+
+HDRI (Art/Environment/):
+- hangar_interior         by Dimitrios Savva, Jarod Guest    https://polyhaven.com/a/hangar_interior

@@ -17,6 +17,21 @@ namespace TactiPulse
         internal Vector3 PlayerPosition => player.position;
         internal string Nickname => nickname;
         internal Difficulty CurrentDifficulty => profile.Level;
+        internal int ActiveHostiles => ActiveEnemyCount;
+        internal Vector3 HostilePosition(int index) => enemies[index].Root.position;
+        internal Vector3 PlayerVelocity => playerGroundVelocity;
+        internal Vector3 PlayerFacing => player.forward;
+        internal TactiPulse.Presentation.TactiPulseCharacterRig PlayerRig => playerRig;
+
+        /// <summary>Aims as a mouse would, independently of movement; null returns aiming to the game.</summary>
+        internal void SetAimForTests(Vector3? direction) => aimOverrideForTests = direction?.normalized;
+
+        /// <summary>Moves and turns the operative; firing, projectiles and hits still run through game code.</summary>
+        internal void PlacePlayerForTests(Vector3 position, Vector3 facing)
+        {
+            player.position = position;
+            if (facing.sqrMagnitude > 0.0001f) player.rotation = Quaternion.LookRotation(facing, Vector3.up);
+        }
 
         internal void StartRunForTests(string playerName, Difficulty difficulty)
         {

@@ -344,5 +344,140 @@ namespace TactiPulse.Tests
             Assert.AreEqual(-0.5f, hit.x, 1e-3f);
             Assert.IsFalse(TactiPulseCombatRules.TryGetFirstHit(cover, new Vector3(-3f, 0f, 2f), new Vector3(3f, 0f, 2f), out _));
         }
+
+        [Test]
+        public void FlatRadius_IgnoresHeight_AndIsRoundNotSquare()
+        {
+            var center = new Vector3(1f, 0f, 1f);
+            Assert.IsTrue(TactiPulseCombatRules.WithinFlatRadius(center, new Vector3(1.4f, 1.2f, 1f), 0.5f),
+                "a chest-height bolt above a floor pivot still counts");
+            Assert.IsTrue(TactiPulseCombatRules.WithinFlatRadius(center, new Vector3(1.5f, 0f, 1f), 0.5f), "edge is inside");
+            Assert.IsFalse(TactiPulseCombatRules.WithinFlatRadius(center, new Vector3(1.4f, 0f, 1.4f), 0.5f),
+                "the corner of the bounding square is outside the circle");
+        }
+    }
+}
+
+namespace TactiPulse.Tests
+{
+    public sealed class ArtLibraryTests
+    {
+        [Test]
+        public void ArtLibrary_IsCompleteForTheFacilityLook()
+        {
+            var art = TactiPulseArtLibrary.Load();
+            Assert.IsNotNull(art, "Resources/TactiPulseArtLibrary is missing; run TactiPulse/Configure Art");
+            Assert.IsTrue(art.HasAnimation, "every humanoid clip is assigned");
+            Assert.IsNotNull(art.DeckMetal);
+            Assert.IsNotNull(art.CoverMetal);
+            Assert.IsNotNull(art.WallPanel);
+            Assert.IsNotNull(art.Concrete);
+            Assert.IsNotNull(art.Reflection);
+        }
+
+        [Test]
+        public void PostProfile_IsAnAssetWithBloom_SoBuildStrippingKeepsIt()
+        {
+            // URP strips post shaders it cannot find in a VolumeProfile asset under Assets/.
+            // A profile that exists only at runtime silently loses bloom in every player build.
+            var profile = TactiPulseArtLibrary.Load()?.PostProfile;
+            Assert.IsNotNull(profile, "the art library references the post-processing profile");
+            StringAssert.StartsWith("Assets/", UnityEditor.AssetDatabase.GetAssetPath(profile));
+            Assert.IsTrue(profile.TryGet<UnityEngine.Rendering.Universal.Bloom>(out var bloom) && bloom.IsActive(),
+                "the profile asset has an active bloom override");
+        }
+    }
+}
+
+namespace TactiPulse.Tests
+{
+    public sealed class LocomotionTests
+    {
+        private static readonly Vector3 North = Vector3.forward;
+
+        [Test]
+        public void MovingTowardTheAim_KeepsHipsStraight_AndWalksForward()
+        {
+            var (yaw, backpedal) = TactiPulseLocomotion.Legs(North, North, false);
+            Assert.AreEqual(0f, yaw, 0.01f);
+            Assert.IsFalse(backpedal);
+        }
+
+        [Test]
+        public void Strafing_TurnsTheHipsTowardTheTravel_UpToTheLimit()
+        {
+            var (right, _) = TactiPulseLocomotion.Legs(North, Vector3.right, false);
+            var (left, _) = TactiPulseLocomotion.Legs(North, Vector3.left, false);
+            var (diagonal, _) = TactiPulseLocomotion.Legs(North, new Vector3(1f, 0f, 1f), false);
+            Assert.AreEqual(TactiPulseLocomotion.MaxHipYaw, right, 0.01f);
+            Assert.AreEqual(-TactiPulseLocomotion.MaxHipYaw, left, 0.01f);
+            Assert.AreEqual(45f, diagonal, 0.01f);
+        }
+
+        [Test]
+        public void MovingAwayFromTheAim_Backpedals_WithHipsFacingTheAim()
+        {
+            var (yaw, backpedal) = TactiPulseLocomotion.Legs(North, Vector3.back, false);
+            Assert.IsTrue(backpedal);
+            Assert.AreEqual(0f, yaw, 0.01f);
+            // Back and to the right: walking backwards, so the hips turn front-left.
+            var (diagonal, diagonalBack) = TactiPulseLocomotion.Legs(North, new Vector3(1f, 0f, -1f), false);
+            Assert.IsTrue(diagonalBack);
+            Assert.AreEqual(-45f, diagonal, 0.01f);
+        }
+
+        [Test]
+        public void BackpedalChoice_HasHysteresis_SoItDoesNotFlickerNearSideways()
+        {
+            var nearSideways = Quaternion.Euler(0f, 105f, 0f) * North;
+            Assert.IsFalse(TactiPulseLocomotion.Legs(North, nearSideways, false).backpedal, "not yet past the start angle");
+            Assert.IsTrue(TactiPulseLocomotion.Legs(North, nearSideways, true).backpedal, "already backpedalling stays backpedalling");
+        }
+
+        [Test]
+        public void SpeedScale_IsFullTowardTheAim_SlowerSideways_SlowestBackwards()
+        {
+            Assert.AreEqual(1f, TactiPulseLocomotion.SpeedScale(North, North), 0.001f);
+            Assert.AreEqual(TactiPulseLocomotion.StrafeSpeedScale, TactiPulseLocomotion.SpeedScale(North, Vector3.right), 0.001f);
+            Assert.AreEqual(TactiPulseLocomotion.BackpedalSpeedScale, TactiPulseLocomotion.SpeedScale(North, Vector3.back), 0.001f);
+            Assert.AreEqual(1f, TactiPulseLocomotion.SpeedScale(North, Vector3.zero), 0.001f, "standing still is unscaled");
+        }
+
+        [Test]
+        public void IsFacing_ToleratesSmallErrors_AndIgnoresHeight()
+        {
+            Assert.IsTrue(TactiPulseLocomotion.IsFacing(North, new Vector3(0.1f, 3f, 1f), 12f));
+            Assert.IsFalse(TactiPulseLocomotion.IsFacing(North, Vector3.right, 12f));
+            Assert.IsFalse(TactiPulseLocomotion.IsFacing(North, Vector3.zero, 12f));
+        }
+    }
+
+    public sealed class FrameStatsTests
+    {
+        [Test]
+        public void Summarises_AverageP95AndWorst()
+        {
+            var stats = new TactiPulseFrameStats();
+            for (var i = 0; i < 95; i++) stats.Add(0.016f);
+            for (var i = 0; i < 5; i++) stats.Add(0.050f);
+            Assert.AreEqual(100, stats.Count);
+            Assert.AreEqual(17.7f, stats.AverageMilliseconds, 0.01f);
+            Assert.AreEqual(16f, stats.PercentileMilliseconds(0.95f), 0.01f);
+            Assert.AreEqual(50f, stats.WorstMilliseconds, 0.01f);
+        }
+
+        [Test]
+        public void StaysBounded_AndIgnoresInvalidSamples()
+        {
+            var stats = new TactiPulseFrameStats();
+            stats.Add(0f);
+            stats.Add(float.NaN);
+            Assert.AreEqual(0, stats.Count);
+            for (var i = 0; i < TactiPulseFrameStats.Capacity + 50; i++) stats.Add(0.01f);
+            Assert.AreEqual(TactiPulseFrameStats.Capacity, stats.Count);
+            stats.Reset();
+            Assert.AreEqual(0, stats.Count);
+            Assert.AreEqual(0f, stats.AverageMilliseconds);
+        }
     }
 }

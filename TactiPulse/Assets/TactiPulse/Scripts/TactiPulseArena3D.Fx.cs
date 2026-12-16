@@ -51,6 +51,7 @@ namespace TactiPulse
                 {
                     reducedEffects = !reducedEffects;
                     PlayerPrefs.SetInt(ReducedFxKey, reducedEffects ? 1 : 0);
+                ApplyReducedEffectsToPost();
                     audio.Play(Sfx.Click);
                 }
             }
@@ -62,6 +63,9 @@ namespace TactiPulse
             shakeOffset = reducedEffects || trauma <= 0f ? Vector3.zero
                 : new Vector3(Mathf.PerlinNoise(elapsed * 24f, 0f) - 0.5f, 0f, Mathf.PerlinNoise(0f, elapsed * 24f) - 0.5f)
                   * (trauma * trauma * 0.6f);
+
+            shakeOffset += cameraKick;
+            UpdateAmbientEffects();
 
             if (onWelcome || runRecorded) return;
             var phase = runClock.Phase;
@@ -105,6 +109,9 @@ namespace TactiPulse
 
         private void OnRunEnded()
         {
+            // How smoothly the run actually played, for booth operators and the browser smoke test.
+            if (frameStats.Count > 0) Debug.Log($"[TactiPulse] Run frame time: {frameStats.Summary()}");
+            frameStats.Reset();
             audio.Play(runClock.Outcome == RunOutcome.Extracted ? Sfx.RunComplete : Sfx.RunFailed);
             StartTransition();
             if (runClock.Outcome == RunOutcome.Extracted) coreFlashTimer = 1f;

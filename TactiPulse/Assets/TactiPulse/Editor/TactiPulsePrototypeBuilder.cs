@@ -60,7 +60,7 @@ namespace TactiPulse.Editor
 
             EnsureSceneInBuildSettings();
             if (AssetDatabase.LoadAssetAtPath<GameObject>(
-                    "Assets/TactiPulse/Resources/SciFiKit/Platforms/Platform_Squares.fbx") != null &&
+                    "Assets/TactiPulse/Resources/SciFiKit/Props/Prop_Crate3.fbx") != null &&
                 AssetDatabase.LoadAssetAtPath<SceneAsset>(Arena3DScenePath) == null)
             {
                 BuildArena3DScene();

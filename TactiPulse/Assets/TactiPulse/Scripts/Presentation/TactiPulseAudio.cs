@@ -5,7 +5,8 @@ namespace TactiPulse.Presentation
     internal enum Sfx
     {
         Shot, EnemyShot, HitMarker, Kill, PlayerHit, Parry, Mine, CoreSecured,
-        Tick, ExecuteStart, RunComplete, RunFailed, LowEnergy, Click
+        Tick, ExecuteStart, RunComplete, RunFailed, LowEnergy, Click,
+        Footstep, Casing, Impact
     }
 
     /// <summary>
@@ -15,7 +16,9 @@ namespace TactiPulse.Presentation
     internal sealed class TactiPulseAudio
     {
         private const int SampleRate = 44100;
-        private readonly AudioSource source;
+        private const int Voices = 8;
+        private readonly AudioSource[] voices = new AudioSource[Voices];
+        private int nextVoice;
         private readonly AudioClip[] clips;
         private readonly float[] volumes;
         private uint noiseState = 0x9E3779B9u;
@@ -24,14 +27,22 @@ namespace TactiPulse.Presentation
 
         internal TactiPulseAudio(GameObject host)
         {
-            source = host.AddComponent<AudioSource>();
-            source.playOnAwake = false;
-            source.spatialBlend = 0f;
+            // Several voices so overlapping shots each get their own pitch.
+            for (var i = 0; i < Voices; i++)
+            {
+                voices[i] = host.AddComponent<AudioSource>();
+                voices[i].playOnAwake = false;
+                voices[i].spatialBlend = 0f;
+            }
             var count = System.Enum.GetValues(typeof(Sfx)).Length;
             clips = new AudioClip[count];
             volumes = new float[count];
-            Build(Sfx.Shot, 0.09f, 0.35f, t => Square(Sweep(t, 0.09f, 1250f, 520f), t) * Decay(t, 0.09f));
-            Build(Sfx.EnemyShot, 0.14f, 0.18f, t => Saw(Sweep(t, 0.14f, 420f, 180f), t) * Decay(t, 0.14f));
+            Build(Sfx.Shot, 0.42f, 0.5f, Gunshot(crack: 0.9f, bodyFrom: 150f, bodyTo: 52f, zapFrom: 2300f, zapTo: 520f, tail: 0.5f));
+            Build(Sfx.EnemyShot, 0.46f, 0.3f, Gunshot(crack: 0.6f, bodyFrom: 110f, bodyTo: 40f, zapFrom: 1300f, zapTo: 260f, tail: 0.6f));
+            Build(Sfx.Impact, 0.22f, 0.32f, Impact());
+            Build(Sfx.Footstep, 0.09f, 0.16f, Footstep());
+            Build(Sfx.Casing, 0.2f, 0.07f, t => (Sine(3150f, t) * 0.5f + Sine(4720f, t) * 0.35f + Sine(6230f, t) * 0.2f)
+                                                * Decay(t, 0.2f, 3f));
             Build(Sfx.HitMarker, 0.06f, 0.3f, t => Sine(1900f, t) * Decay(t, 0.06f));
             Build(Sfx.Kill, 0.32f, 0.45f, t => (Square(Sweep(t, 0.32f, 700f, 90f), t) * 0.6f + Noise() * 0.4f) * Decay(t, 0.32f));
             Build(Sfx.PlayerHit, 0.22f, 0.55f, t => (Noise() * 0.7f + Sine(95f, t) * 0.5f) * Decay(t, 0.22f));
@@ -46,10 +57,65 @@ namespace TactiPulse.Presentation
             Build(Sfx.Click, 0.03f, 0.25f, t => Square(1200f, t) * Decay(t, 0.03f));
         }
 
-        internal void Play(Sfx sfx, float volumeScale = 1f)
+        /// <summary>Plays on the next voice; <paramref name="pitchJitter"/> varies pitch by up to that fraction.</summary>
+        internal void Play(Sfx sfx, float volumeScale = 1f, float pitchJitter = 0f)
         {
-            if (Muted || source == null) return;
-            source.PlayOneShot(clips[(int)sfx], volumes[(int)sfx] * volumeScale);
+            if (Muted) return;
+            var voice = voices[nextVoice];
+            nextVoice = (nextVoice + 1) % Voices;
+            if (voice == null) return;
+            voice.pitch = 1f + (pitchJitter > 0f ? (Noise() * pitchJitter) : 0f);
+            voice.PlayOneShot(clips[(int)sfx], volumes[(int)sfx] * volumeScale);
+        }
+
+        /// <summary>
+        /// A pulse-rifle report: a noise crack for the transient, a falling sine for
+        /// the body, a short energy zap, then a low-passed tail with two early
+        /// reflections for the hard-walled facility.
+        /// </summary>
+        private System.Func<float, float> Gunshot(float crack, float bodyFrom, float bodyTo, float zapFrom, float zapTo, float tail)
+        {
+            var crackFilter = 0f;
+            var tailFilter = 0f;
+            float Dry(float t, float n)
+            {
+                var c = t < 0.02f ? (n - crackFilter) * crack * Decay(t, 0.02f, 2f) : 0f;   // High-passed crack.
+                var body = Sine(Sweep(t, 0.12f, bodyFrom, bodyTo), t) * Decay(t, 0.14f, 1.6f) * 0.9f;
+                var zap = Sine(Sweep(t, 0.07f, zapFrom, zapTo), t) * Decay(t, 0.07f, 1.5f) * 0.28f;
+                return c + body + zap;
+            }
+            return t =>
+            {
+                var n = Noise();
+                crackFilter += (n - crackFilter) * 0.35f;
+                tailFilter += (n - tailFilter) * 0.06f;   // Low-passed noise: the room's rumble.
+                var wet = tailFilter * tail * Decay(t, 0.42f, 2.2f);
+                var echo = (t > 0.065f ? Dry(t - 0.065f, n) * 0.28f : 0f) + (t > 0.14f ? Dry(t - 0.14f, n) * 0.12f : 0f);
+                return Dry(t, n) + wet + echo;
+            };
+        }
+
+        private System.Func<float, float> Impact()
+        {
+            var filter = 0f;
+            return t =>
+            {
+                var n = Noise();
+                filter += (n - filter) * 0.12f;
+                var thud = Sine(Sweep(t, 0.1f, 180f, 60f), t) * Decay(t, 0.1f, 1.5f) * 0.7f;
+                var crackle = (t < 0.06f ? n : filter) * Decay(t, 0.22f, 2f) * 0.55f;
+                return thud + crackle;
+            };
+        }
+
+        private System.Func<float, float> Footstep()
+        {
+            var filter = 0f;
+            return t =>
+            {
+                filter += (Noise() - filter) * 0.18f;
+                return (filter * 1.4f + Sine(85f, t) * 0.5f) * Decay(t, 0.09f, 2.5f);
+            };
         }
 
         private void Build(Sfx sfx, float seconds, float volume, System.Func<float, float> wave)

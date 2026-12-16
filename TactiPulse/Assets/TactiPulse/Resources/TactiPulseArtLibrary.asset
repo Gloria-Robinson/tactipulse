@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 01f001ccbea503a258f22750d610259c, type: 3}
+  m_Name: TactiPulseArtLibrary
+  m_EditorClassIdentifier: TactiPulse::TactiPulse.Presentation.TactiPulseArtLibrary
+  DeckMetal: {fileID: 2100000, guid: 62c164f2bee744a0f8f309dd7b3afac3, type: 2}
+  CoverMetal: {fileID: 2100000, guid: 77912ae53c159bf438d582189e362a45, type: 2}
+  WallPanel: {fileID: 2100000, guid: 5d5e1c59645dce180b9292fa5317c6f4, type: 2}
+  Concrete: {fileID: 2100000, guid: c8e925bad57f95ac3b53e76285b57fbb, type: 2}
+  Reflection: {fileID: 8900000, guid: 7abfea65e856af146b29a00c83d8d7c6, type: 3}
+  FxGlow: {fileID: 2100000, guid: def6adbb94b61383588597ba1a9af6d8, type: 2}
+  FxSmoke: {fileID: 2100000, guid: a4e870f165daf0cf094fe34c2e1eece2, type: 2}
+  FxScorch: {fileID: 2100000, guid: 6418fd3875bda097c95a6932fff0fbf4, type: 2}
+  Brass: {fileID: 2100000, guid: e68bda294056c2a6088e99831f9a8030, type: 2}
+  PostProfile: {fileID: 11400000, guid: fed7a070765cd8963a92bec70bfc190f, type: 2}
+  Idle: {fileID: 7994627924475153551, guid: 6803b12ef831095ed8c3f650209f3316, type: 3}
+  Walk: {fileID: -7003542030617561338, guid: 6803b12ef831095ed8c3f650209f3316, type: 3}
+  Jog: {fileID: -8815886378510225334, guid: 6803b12ef831095ed8c3f650209f3316, type: 3}
+  WeaponIdle: {fileID: -4708846537797790282, guid: 6803b12ef831095ed8c3f650209f3316, type: 3}
+  WeaponAim: {fileID: -718454725414175808, guid: 6803b12ef831095ed8c3f650209f3316, type: 3}
+  WeaponShoot: {fileID: 2564068224262579217, guid: 6803b12ef831095ed8c3f650209f3316, type: 3}
+  Hit: {fileID: -245273357908900549, guid: 6803b12ef831095ed8c3f650209f3316, type: 3}
+  Death: {fileID: 3532616527226485280, guid: 6803b12ef831095ed8c3f650209f3316, type: 3}

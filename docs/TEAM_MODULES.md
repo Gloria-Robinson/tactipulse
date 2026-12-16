@@ -36,19 +36,19 @@ Before hand-off, test movement at all arena edges, every side of each blocker, s
 
 ## Developer 3 — Presentation / UX
 
-**Location:** `TactiPulse/Assets/TactiPulse/Scripts/Presentation/`, `Resources/Art/`, `Resources/Fonts/`, and presentation portions of the runtime coordinator while migration is completed.
+**Location:** `TactiPulse/Assets/TactiPulse/Scripts/Presentation/`, `Art/`, `Resources/TactiPulseArtLibrary.asset`, `Resources/Fonts/`, and presentation portions of the runtime coordinator while migration is completed.
 
 Owns:
 
 - approved arena, character, hazard, extraction, and HUD art;
 - theme colors, typography, layout, reticle, hit marker, targeting indicators;
 - muzzle flash, projectile trail, impacts, damage feedback, and animation polish;
-- sprite orientation and visual resolution across Full HD, QHD, and 4K;
+- 3D character pose, camera framing and visual resolution across Full HD, QHD, 4K and 4:3;
 - accessibility and gameplay readability.
 
 Interface to the other modules: display state and short feedback requests. Presentation reads gameplay state; it does not calculate damage, enemy health, or mission completion.
 
-Before hand-off, test 1920×1080, 2560×1440, and 3840×2160; confirm that soldiers remain sharp and upright, blockers match the arena, no permanent rings appear under soldiers, and combat effects never hide the player or target.
+Before hand-off, test 1920×1080, 2560×1440, and 3840×2160; confirm that soldiers stand upright and hold their rifles, the whole deck stays in frame, hazard discs match their damage area, blockers match the arena, no permanent rings appear under soldiers, and combat effects never hide the player or target.
 
 ## Shared workflow
 

@@ -29,6 +29,8 @@ namespace TactiPulse.EditorTools
         [MenuItem("TactiPulse/Build Web")]
         public static void Build()
         {
+            TactiPulseRenderSetup.Configure();
+            TactiPulseArtSetup.Configure();
             EnsureRuntimeShadersIncluded();
             if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.WebGL)
                 EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.WebGL, BuildTarget.WebGL);
@@ -60,6 +62,8 @@ namespace TactiPulse.EditorTools
         [MenuItem("TactiPulse/Build Linux Desktop")]
         public static void BuildLinux()
         {
+            TactiPulseRenderSetup.Configure();
+            TactiPulseArtSetup.Configure();
             EnsureRuntimeShadersIncluded();
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

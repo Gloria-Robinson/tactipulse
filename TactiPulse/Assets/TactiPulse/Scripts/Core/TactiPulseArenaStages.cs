@@ -120,7 +120,7 @@ namespace TactiPulse.Core
                 Mines = new[] { P(-2.0f, -2.6f), P(5.8f, 1.8f), P(-4.6f, -1.9f), P(2.4f, 0.0f) },
                 SlidingCover = new[]
                 {
-                    new SlidingCoverSpec { From = P(1.2f, -3.3f), To = P(6.2f, -3.3f), Size = new Vector3(0.9f, 0.52f, 0.9f), Speed = 1.6f }
+                    new SlidingCoverSpec { From = P(1.2f, -3.3f), To = P(6.2f, -3.3f), Size = new Vector3(0.9f, TactiPulseArenaConfig.CoverHeight, 0.9f), Speed = 1.6f }
                 }
             }
         };
