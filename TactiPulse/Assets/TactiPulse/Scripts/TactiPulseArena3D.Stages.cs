@@ -28,7 +28,7 @@ namespace TactiPulse
         {
             public HazardSpec Spec;
             public Bounds Bounds;
-            public SpriteRenderer Renderer;
+            public Renderer Renderer;
             public bool Live;
         }
 
@@ -115,20 +115,24 @@ namespace TactiPulse
 
         private void BuildEnemies(EnemySpec[] specs)
         {
-            var hostileTexture = Resources.Load<Texture2D>("Art/Characters/Hostile_TopDown");
+            var maleModel = Resources.Load<GameObject>("Characters/Superhero_Male_FullBody");
+            var femaleModel = Resources.Load<GameObject>("Characters/Superhero_Female_FullBody");
             for (var i = 0; i < specs.Length; i++)
             {
                 var spec = specs[i];
                 var root = new GameObject($"Hostile Soldier {i + 1}");
                 root.transform.SetParent(stageRoot, false);
                 root.transform.position = spec.Patrol[0];
-                var visual = CreateCharacterSprite(root.transform, $"Hostile Combat Render {i + 1}",
-                    hostileTexture, 520f, 0.78f + i * 0.012f);
+                var model = i % 2 == 0 ? maleModel : femaleModel;
+                var visual = CreateCharacterModel(root.transform, $"Hostile 3D Character {i + 1}", model,
+                    new Vector3(0.82f, 1.65f, 0.82f), enemyMaterial);
                 var enemy = new Enemy
                 {
                     Root = root.transform,
                     Renderers = root.GetComponentsInChildren<Renderer>(true),
                     Visual = visual,
+                    VisualBasePosition = visual != null ? visual.localPosition : Vector3.zero,
+                    MotionPhase = i * 1.3f,
                     Anchor = spec.Patrol[0],
                     PatrolPoints = spec.Patrol,
                     PatrolIndex = 1,
@@ -144,16 +148,16 @@ namespace TactiPulse
 
         private void BuildHazard(HazardSpec spec)
         {
-            var sprite = CreateGameplaySprite("Critical Hazard Projection",
-                Resources.Load<Texture2D>("Art/Gameplay/HazardZone"),
-                spec.Center + Vector3.up * 0.055f, 1.16f * spec.Radius / 1.05f, 7);
-            if (sprite != null) sprite.SetParent(stageRoot, true);
+            var hazardMaterial = MakeMaterial("Hazard Projection", Hex("8C2025"), 0.48f);
+            var field = CreatePrimitive(PrimitiveType.Cylinder, "Critical Hazard Projection", stageRoot,
+                spec.Center + Vector3.up * 0.04f,
+                new Vector3(spec.Radius * 2f, 0.035f, spec.Radius * 2f), hazardMaterial);
             hazards.Add(new HazardZone
             {
                 Spec = spec,
                 Bounds = new Bounds(new Vector3(spec.Center.x, 0.5f, spec.Center.z),
                     new Vector3(spec.Radius * 2.75f, 2f, spec.Radius * 2.75f)),
-                Renderer = sprite != null ? sprite.GetComponent<SpriteRenderer>() : null
+                Renderer = field.GetComponent<Renderer>()
             });
         }
 
@@ -215,9 +219,9 @@ namespace TactiPulse
                 var warning = cycle > 0f && !hazard.Live && local >= cycle - hazard.Spec.LiveSeconds - 0.6f;
                 if (hazard.Live && executing) hazardBounds.Add(hazard.Bounds);
                 if (hazard.Renderer != null)
-                    hazard.Renderer.color = !executing || hazard.Live ? Color.white
-                        : warning ? Color.white.WithAlpha(0.35f + Mathf.PingPong(elapsed * 6f, 0.4f))
-                        : Color.white.WithAlpha(0.12f);
+                    hazard.Renderer.material.color = !executing || hazard.Live ? Hex("D62C32")
+                        : warning ? Color.Lerp(Hex("552024"), Hex("FF684F"), Mathf.PingPong(elapsed * 6f, 1f))
+                        : Hex("35171B");
             }
 
             foreach (var gate in gates)

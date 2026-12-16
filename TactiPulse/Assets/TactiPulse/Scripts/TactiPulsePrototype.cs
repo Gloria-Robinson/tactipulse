@@ -37,10 +37,10 @@ namespace TactiPulse
         [SerializeField] private float hazardWarningDuration = 0.9f;
         [SerializeField] private float hazardActiveDuration = 0.6f;
 
-        private readonly List<SpriteRenderer> previewOnly = new();
+        private readonly List<Renderer> previewOnly = new();
         private readonly List<LineRenderer> previewLines = new();
         private readonly List<Rect> coverBounds = new();
-        private readonly List<SpriteRenderer> coverRenderers = new();
+        private readonly List<Renderer> coverRenderers = new();
         private readonly List<LineRenderer> coverEdges = new();
         private readonly List<Hostile> hostiles = new();
         private readonly List<Projectile> projectiles = new();
@@ -48,11 +48,19 @@ namespace TactiPulse
         private Camera mainCamera;
         private Transform player;
         private Transform core;
-        private SpriteRenderer playerRenderer;
-        private SpriteRenderer coreRenderer;
-        private SpriteRenderer coreGlowRenderer;
+        private Renderer playerRenderer;
+        private Renderer coreRenderer;
+        private Renderer coreGlowRenderer;
         private Hazard hazard;
         private Material lineMaterial;
+        private Material deckMaterial;
+        private Material plateMaterial;
+        private Material coverMaterial;
+        private Material mintMaterial;
+        private Material enemyMaterial;
+        private Material objectiveMaterial;
+        private Transform playerVisual;
+        private Vector3 playerVisualBasePosition;
 
         private RunState state;
         private ResultReason resultReason;
@@ -77,13 +85,15 @@ namespace TactiPulse
         private float uiWidth;
         private float uiHeight;
         private bool runtimeReady;
-        private bool usingArenaArt;
+        private bool playerIsMoving;
 
         private sealed class Hostile
         {
             public Transform Transform;
-            public SpriteRenderer Renderer;
+            public Renderer Renderer;
             public LineRenderer AimLine;
+            public Transform Visual;
+            public Vector3 VisualBasePosition;
             public Vector2 SpawnPosition;
             public float ShotTimer;
             public float ShotInterval;
@@ -93,7 +103,7 @@ namespace TactiPulse
         private sealed class Projectile
         {
             public Transform Transform;
-            public SpriteRenderer Renderer;
+            public Renderer Renderer;
             public Vector2 Velocity;
             public float Life;
         }
@@ -101,8 +111,8 @@ namespace TactiPulse
         private sealed class Hazard
         {
             public Transform Transform;
-            public SpriteRenderer Ring;
-            public SpriteRenderer Marker;
+            public Renderer Ring;
+            public Renderer Marker;
             public float Radius;
             public bool DamageAcceptedThisCycle;
             public bool IsWarning;
@@ -130,6 +140,7 @@ namespace TactiPulse
             UpdateHostiles();
             UpdateProjectiles();
             UpdateCoreFeedback();
+            UpdateCharacterMotion();
             damageFeedbackTimer = Mathf.Max(0f, damageFeedbackTimer - Time.deltaTime);
         }
 
@@ -144,23 +155,26 @@ namespace TactiPulse
             }
 
             mainCamera.orthographic = true;
-            mainCamera.orthographicSize = 5.625f;
-            mainCamera.transform.position = new Vector3(0f, 0f, -10f);
+            mainCamera.orthographicSize = 5.35f;
+            mainCamera.nearClipPlane = 0.1f;
+            mainCamera.farClipPlane = 120f;
+            mainCamera.transform.position = new Vector3(0f, 18f, -3.8f);
+            mainCamera.transform.rotation = Quaternion.Euler(78f, 0f, 0f);
             mainCamera.backgroundColor = DeepInk;
             mainCamera.clearFlags = CameraClearFlags.SolidColor;
 
-            var lineShader = Shader.Find("Sprites/Default");
-            if (lineShader == null)
+            if (Shader.Find("Universal Render Pipeline/Lit") == null && Shader.Find("Standard") == null)
             {
-                Debug.LogError("TactiPulse requires the Sprites/Default shader.");
+                Debug.LogError("TactiPulse requires a lit 3D shader.");
                 enabled = false;
                 return;
             }
 
-            lineMaterial = new Material(lineShader) { name = "TactiPulse Line Material" };
+            BuildMaterials();
+            BuildLighting();
             BuildEnvironment();
             BuildArenaFrame();
-            if (!usingArenaArt) BuildGrid();
+            BuildGrid();
             BuildCover();
             BuildRoutePreview();
             BuildHazard();
@@ -170,38 +184,51 @@ namespace TactiPulse
             runtimeReady = true;
         }
 
+        private void BuildMaterials()
+        {
+            deckMaterial = MakeLitMaterial("Prototype Tactical Deck", Hex("0B1513"), 0.22f, 0.48f);
+            plateMaterial = MakeLitMaterial("Prototype Deck Plate", Hex("14211E"), 0.38f, 0.52f);
+            coverMaterial = MakeLitMaterial("Prototype Armor", Hex("40504B"), 0.58f, 0.5f);
+            enemyMaterial = MakeLitMaterial("Prototype Hostile Armor", Hex("8B2428"), 0.12f, 0.34f);
+            objectiveMaterial = MakeLitMaterial("Prototype Objective", ObjectiveGold, 0.24f, 0.62f);
+            mintMaterial = MakeMaterial("Prototype Mint Signal", AnalysisMint, 0.8f);
+            lineMaterial = MakeMaterial("Prototype Signal Lines", AnalysisMint, 0.7f);
+        }
+
+        private void BuildLighting()
+        {
+            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
+            RenderSettings.ambientSkyColor = Hex("71998D");
+            RenderSettings.ambientEquatorColor = Hex("1B302B");
+            RenderSettings.ambientGroundColor = Hex("07110E");
+            RenderSettings.ambientIntensity = 0.78f;
+
+            var lightObject = new GameObject("Prototype Arena Key Light");
+            lightObject.transform.SetParent(transform, false);
+            lightObject.transform.rotation = Quaternion.Euler(48f, -32f, 0f);
+            var light = lightObject.AddComponent<Light>();
+            light.type = LightType.Directional;
+            light.color = Hex("B9F5E2");
+            light.intensity = 1.5f;
+            light.shadows = LightShadows.Soft;
+        }
+
         private void BuildEnvironment()
         {
-            var arenaTexture = Resources.Load<Texture2D>("Art/TactiPulseArena");
-            if (arenaTexture != null)
-            {
-                usingArenaArt = true;
-                var arenaSprite = CreateTextureSprite(arenaTexture);
-                var arena = CreateSpriteObject("Approved Arena Deck", arenaSprite, Color.white,
-                    Vector2.zero, Vector2.one, -20);
-                arena.transform.localScale = new Vector3(
-                    16.15f / arenaSprite.bounds.size.x,
-                    8.15f / arenaSprite.bounds.size.y,
-                    1f);
-            }
-            else
-            {
-            CreateSpriteObject("Obsidian Deck", CreateSquareSprite(), Hex("06130F"),
-                Vector2.zero, new Vector2(16.15f, 8.15f), -20);
+            CreateMesh(PrimitiveType.Cube, "Tactical Prototype Deck", new Vector3(0f, -0.18f, 0f),
+                new Vector3(16.4f, 0.36f, 8.6f), deckMaterial);
+            CreateDeckPlate("Deck Plate West", new Vector2(-5.2f, -0.45f), new Vector2(4.5f, 5.9f), -8f);
+            CreateDeckPlate("Deck Plate Mid", new Vector2(-0.55f, 0.15f), new Vector2(4.25f, 6.8f), 7f);
+            CreateDeckPlate("Deck Plate East", new Vector2(4.8f, -0.15f), new Vector2(4.7f, 6.1f), -5f);
 
-                CreateDeckPlate("Deck Plate West", new Vector2(-5.2f, -0.45f), new Vector2(4.5f, 5.9f), -8f);
-                CreateDeckPlate("Deck Plate Mid", new Vector2(-0.55f, 0.15f), new Vector2(4.25f, 6.8f), 7f);
-                CreateDeckPlate("Deck Plate East", new Vector2(4.8f, -0.15f), new Vector2(4.7f, 6.1f), -5f);
-            }
+            for (var x = -7; x <= 7; x += 2)
+                CreateMesh(PrimitiveType.Cube, "Deck Inlay", new Vector3(x, 0.012f, 0f),
+                    new Vector3(0.025f, 0.012f, 8.05f), MakeMaterial("Deck Seam", Hex("1A302A"), 0.08f));
+            for (var z = -3; z <= 3; z += 2)
+                CreateMesh(PrimitiveType.Cube, "Deck Inlay", new Vector3(0f, 0.012f, z),
+                    new Vector3(16.1f, 0.012f, 0.025f), MakeMaterial("Deck Seam", Hex("1A302A"), 0.08f));
 
-            // Layered light pools give the board depth without importing heavy art assets.
-            CreateSpriteObject("Mint Ambient Bloom", CreateCircleSprite(), AnalysisMint.WithAlpha(0.035f),
-                new Vector2(-4.8f, 2.2f), Vector2.one * 6.5f, -18);
-            CreateSpriteObject("Objective Ambient Bloom", CreateCircleSprite(), ObjectiveGold.WithAlpha(0.045f),
-                new Vector2(5.8f, 2.4f), Vector2.one * 4.3f, -18);
-            CreateSpriteObject("Hazard Ambient Bloom", CreateCircleSprite(), DangerCoral.WithAlpha(0.035f),
-                new Vector2(2.2f, 0f), Vector2.one * 4.8f, -18);
-
+            BuildEnvironmentProps();
             var dust = new[]
             {
                 new Vector2(-6.9f, 3.15f), new Vector2(-5.8f, 2.55f), new Vector2(-4.3f, -3.1f),
@@ -212,25 +239,50 @@ namespace TactiPulse
             for (var i = 0; i < dust.Length; i++)
             {
                 var size = i % 3 == 0 ? 0.045f : 0.025f;
-                CreateSpriteObject($"Signal Dust {i:00}", CreateSquareSprite(),
-                    AnalysisMint.WithAlpha(i % 2 == 0 ? 0.36f : 0.18f), dust[i], Vector2.one * size, -5);
+                CreateMesh(PrimitiveType.Cube, $"Signal Dust {i:00}", ToWorld(dust[i], 0.025f),
+                    new Vector3(size, size, size), mintMaterial);
             }
+        }
+
+        private void BuildEnvironmentProps()
+        {
+            SpawnModel(Resources.Load<GameObject>("SciFiKit/Props/Prop_Crate3"), "Northwest Supply Crate",
+                new Vector2(-7.35f, 3.55f), new Vector3(0.9f, 0.9f, 0.9f), coverMaterial);
+            SpawnModel(Resources.Load<GameObject>("SciFiKit/Props/Prop_Computer"), "Northeast Control Console",
+                new Vector2(7.35f, 3.5f), new Vector3(0.95f, 1.1f, 0.75f), plateMaterial);
+            SpawnModel(Resources.Load<GameObject>("SciFiKit/Props/Prop_Barrel_Large"), "Southwest Fuel Drum",
+                new Vector2(-7.35f, -3.5f), new Vector3(0.85f, 1.1f, 0.85f), enemyMaterial);
+            SpawnModel(Resources.Load<GameObject>("SciFiKit/Props/Prop_Crate4"), "Southeast Supply Crate",
+                new Vector2(7.35f, -3.5f), new Vector3(0.9f, 0.9f, 0.9f), coverMaterial);
         }
 
         private void CreateDeckPlate(string objectName, Vector2 position, Vector2 scale, float rotation)
         {
-            var shadow = CreateSpriteObject($"{objectName} Shadow", CreateSquareSprite(),
-                Color.black.WithAlpha(0.28f), position + new Vector2(0.12f, -0.15f), scale, -16);
-            shadow.transform.rotation = Quaternion.Euler(0f, 0f, rotation);
-            var plate = CreateSpriteObject(objectName, CreateSquareSprite(),
-                Hex("0A1B16").WithAlpha(0.88f), position, scale, -15);
-            plate.transform.rotation = Quaternion.Euler(0f, 0f, rotation);
+            var shadow = CreateMesh(PrimitiveType.Cube, $"{objectName} Shadow", ToWorld(position + new Vector2(0.12f, -0.15f), 0.01f),
+                new Vector3(scale.x, 0.025f, scale.y), MakeMaterial("Deck Plate Shadow", Color.black, 0f));
+            shadow.transform.rotation = Quaternion.Euler(0f, rotation, 0f);
+            var plate = CreateMesh(PrimitiveType.Cube, objectName, ToWorld(position, 0.025f),
+                new Vector3(scale.x, 0.045f, scale.y), plateMaterial);
+            plate.transform.rotation = Quaternion.Euler(0f, rotation, 0f);
             CreateLoopLine($"{objectName} Seam", RotatedRectanglePoints(position, scale, rotation),
-                AnalysisMint.WithAlpha(0.1f), 0.018f, -14);
+                AnalysisMint.WithAlpha(0.24f), 0.018f, -14);
         }
 
         private void BuildArenaFrame()
         {
+            CreateMesh(PrimitiveType.Cube, "North Arena Wall", new Vector3(0f, 0.34f, 4.28f),
+                new Vector3(16.4f, 0.68f, 0.24f), plateMaterial);
+            CreateMesh(PrimitiveType.Cube, "South Arena Wall", new Vector3(0f, 0.34f, -4.28f),
+                new Vector3(16.4f, 0.68f, 0.24f), plateMaterial);
+            CreateMesh(PrimitiveType.Cube, "East Arena Wall", new Vector3(8.08f, 0.34f, 0f),
+                new Vector3(0.24f, 0.68f, 8.4f), plateMaterial);
+            CreateMesh(PrimitiveType.Cube, "West Arena Wall", new Vector3(-8.08f, 0.34f, 0f),
+                new Vector3(0.24f, 0.68f, 8.4f), plateMaterial);
+            CreateMesh(PrimitiveType.Cube, "North Mint Light Strip", new Vector3(0f, 0.72f, 4.12f),
+                new Vector3(15.8f, 0.04f, 0.035f), mintMaterial);
+            CreateMesh(PrimitiveType.Cube, "South Mint Light Strip", new Vector3(0f, 0.72f, -4.12f),
+                new Vector3(15.8f, 0.04f, 0.035f), mintMaterial);
+
             CreateLoopLine("Arena Border", new[]
             {
                 new Vector3(-8.2f, -4.35f), new Vector3(8.2f, -4.35f),
@@ -272,25 +324,22 @@ namespace TactiPulse
         private void CreateBlock(string objectName, Vector2 position, Vector2 scale)
         {
             coverBounds.Add(new Rect(position - scale * 0.5f, scale));
-            if (usingArenaArt)
-            {
-                coverEdges.Add(CreateLoopLine($"{objectName} Collision Edge", RectanglePoints(position, scale),
-                    AnalysisMint.WithAlpha(0.18f), 0.025f, 3));
-                return;
-            }
-
-            CreateSpriteObject($"{objectName} Shadow", CreateSquareSprite(), Color.black.WithAlpha(0.5f),
-                position + new Vector2(0.1f, -0.13f), scale + Vector2.one * 0.18f, 1);
-            var block = CreateSpriteObject(objectName, CreateSquareSprite(), PanelBlack, position, scale, 2);
-            coverRenderers.Add(block);
+            CreateMesh(PrimitiveType.Cube, $"{objectName} Shadow",
+                ToWorld(position + new Vector2(0.1f, -0.13f), 0.035f),
+                new Vector3(scale.x + 0.18f, 0.04f, scale.y + 0.18f), MakeMaterial("Cover Shadow", Color.black, 0f));
+            var block = CreateMesh(PrimitiveType.Cube, objectName, ToWorld(position, 0.58f),
+                new Vector3(scale.x, 1.16f, scale.y), coverMaterial);
+            coverRenderers.Add(block.GetComponent<Renderer>());
+            CreateMesh(PrimitiveType.Cube, $"{objectName} Signal Trim", ToWorld(position, 1.18f),
+                new Vector3(scale.x * 0.9f, 0.04f, scale.y * 0.9f), mintMaterial);
 
             coverEdges.Add(CreateLoopLine($"{objectName} Edge", RectanglePoints(position, scale),
-                AnalysisMint.WithAlpha(0.45f), 0.04f));
+                AnalysisMint.WithAlpha(0.6f), 0.04f));
             var accentPosition = position + new Vector2(-scale.x * 0.34f, scale.y * 0.32f);
             coverEdges.Add(CreateLine($"{objectName} Accent", new[]
             {
-                (Vector3)(accentPosition + Vector2.left * scale.x * 0.12f),
-                (Vector3)(accentPosition + Vector2.right * scale.x * 0.12f)
+                new Vector3(accentPosition.x - scale.x * 0.12f, accentPosition.y, 1.2f),
+                new Vector3(accentPosition.x + scale.x * 0.12f, accentPosition.y, 1.2f)
             }, AnalysisMint.WithAlpha(0.92f), 0.06f));
         }
 
@@ -312,8 +361,9 @@ namespace TactiPulse
                          new Vector2(1.55f, 1.75f), new Vector2(3.2f, 2.8f)
                      })
             {
-                previewOnly.Add(CreateSpriteObject("Route Node", CreateCircleSprite(),
-                    AnalysisMint.WithAlpha(0.9f), point, Vector2.one * 0.14f, 6));
+                var node = CreateMesh(PrimitiveType.Cylinder, "Route Node", ToWorld(point, 0.035f),
+                    new Vector3(0.14f, 0.025f, 0.14f), mintMaterial);
+                previewOnly.Add(node.GetComponent<Renderer>());
             }
         }
 
@@ -321,40 +371,50 @@ namespace TactiPulse
         {
             var position = new Vector2(2.35f, 0.05f);
             const float radius = 1.18f;
-            var ring = CreateSpriteObject("Timed Hazard Ring", CreateRingSprite(0.82f),
-                DangerCoral.WithAlpha(0.4f), position, Vector2.one * radius * 2f, 7);
-            var marker = CreateSpriteObject("Timed Hazard Warning", CreateTriangleSprite(),
-                DangerCoral.WithAlpha(0.9f), position, Vector2.one * 0.34f, 8);
-            marker.transform.rotation = Quaternion.Euler(0f, 0f, 180f);
+            var hazardRoot = new GameObject("Timed Hazard").transform;
+            hazardRoot.SetParent(transform, false);
+            hazardRoot.position = ToWorld(position, 0f);
+            var ring = CreateMesh(PrimitiveType.Cylinder, "Timed Hazard Ring", ToWorld(position, 0.035f),
+                new Vector3(radius * 2f, 0.025f, radius * 2f), MakeMaterial("Hazard Projection", DangerCoral, 0.38f));
+            ring.transform.SetParent(hazardRoot, true);
+            var marker = CreateMesh(PrimitiveType.Cylinder, "Timed Hazard Warning", ToWorld(position, 0.09f),
+                new Vector3(0.34f, 0.08f, 0.34f), MakeMaterial("Hazard Marker", DangerCoral, 0.9f));
+            marker.transform.SetParent(hazardRoot, true);
             hazard = new Hazard
             {
-                Transform = ring.transform,
-                Ring = ring,
-                Marker = marker,
+                Transform = hazardRoot,
+                Ring = ring.GetComponent<Renderer>(),
+                Marker = marker.GetComponent<Renderer>(),
                 Radius = radius
             };
-            previewOnly.Add(ring);
-            previewOnly.Add(marker);
+            previewOnly.Add(ring.GetComponent<Renderer>());
+            previewOnly.Add(marker.GetComponent<Renderer>());
         }
 
         private void BuildPlayer()
         {
-            var halo = CreateSpriteObject("Player Signal Halo", CreateCircleSprite(), PlayerCyan.WithAlpha(0.11f),
-                PlayerStart, Vector2.one * 1.4f, 8);
-            var operativeTexture = Resources.Load<Texture2D>("Art/TactiPulseOperative");
-            var operativeSprite = operativeTexture != null ? CreateTextureSprite(operativeTexture) : CreateTriangleSprite();
-            var operativeScale = operativeTexture != null ? Vector2.one * 0.115f : Vector2.one * 0.72f;
-            playerRenderer = CreateSpriteObject("Player Operative", operativeSprite,
-                operativeTexture != null ? Color.white : PlayerCyan, PlayerStart, operativeScale, 10);
-            player = playerRenderer.transform;
+            var playerRoot = new GameObject("Player Operative");
+            playerRoot.transform.SetParent(transform, false);
+            playerRoot.transform.position = ToWorld(PlayerStart, 0f);
+            player = playerRoot.transform;
+            var model = Resources.Load<GameObject>("Characters/Superhero_Male_FullBody");
+            playerVisual = CreateCharacterModel(player, "Operative 3D Character", model,
+                new Vector3(0.82f, 1.65f, 0.82f), MakeLitMaterial("Operative Armor", PlayerCyan, 0.24f, 0.4f));
+            if (playerVisual != null)
+            {
+                playerVisualBasePosition = playerVisual.localPosition;
+                playerRenderer = playerVisual.GetComponentInChildren<Renderer>(true);
+            }
+            var halo = CreateMesh(PrimitiveType.Cylinder, "Player Signal Halo", ToWorld(PlayerStart, 0.035f),
+                new Vector3(1.4f, 0.02f, 1.4f), MakeMaterial("Operative Signal", PlayerCyan, 0.3f));
             halo.transform.SetParent(player, true);
+            previewOnly.Add(halo.GetComponent<Renderer>());
         }
 
         private void BuildHostiles()
         {
-            var hostileTexture = Resources.Load<Texture2D>("Art/TactiPulseHostile");
-            var hostileSprite = hostileTexture != null ? CreateTextureSprite(hostileTexture) : CreateTriangleSprite();
-            var hostileScale = hostileTexture != null ? Vector2.one * 0.105f : Vector2.one * 0.66f;
+            var maleModel = Resources.Load<GameObject>("Characters/Superhero_Male_FullBody");
+            var femaleModel = Resources.Load<GameObject>("Characters/Superhero_Female_FullBody");
             var spawns = new[]
             {
                 new Vector2(-4.9f, 2.65f),
@@ -364,20 +424,27 @@ namespace TactiPulse
 
             for (var i = 0; i < spawns.Length; i++)
             {
-                var halo = CreateSpriteObject($"Hostile {i + 1} Sensor", CreateRingSprite(0.76f),
-                    DangerCoral.WithAlpha(0.34f), spawns[i], Vector2.one * 1.08f, 8);
-                var renderer = CreateSpriteObject($"Hostile Operative {i + 1}", hostileSprite,
-                    hostileTexture != null ? Color.white : DangerCoral, spawns[i], hostileScale, 10);
-                halo.transform.SetParent(renderer.transform, true);
+                var hostileRoot = new GameObject($"Hostile Operative {i + 1}");
+                hostileRoot.transform.SetParent(transform, false);
+                hostileRoot.transform.position = ToWorld(spawns[i], 0f);
+                var model = i % 2 == 0 ? maleModel : femaleModel;
+                var visual = CreateCharacterModel(hostileRoot.transform, $"Hostile 3D Character {i + 1}", model,
+                    new Vector3(0.8f, 1.62f, 0.8f), enemyMaterial);
+                var renderer = visual != null ? visual.GetComponentInChildren<Renderer>(true) : null;
+                var halo = CreateMesh(PrimitiveType.Cylinder, $"Hostile {i + 1} Sensor", ToWorld(spawns[i], 0.035f),
+                    new Vector3(1.08f, 0.02f, 1.08f), MakeMaterial("Hostile Signal", DangerCoral, 0.35f));
+                halo.transform.SetParent(hostileRoot.transform, true);
                 var aimLine = CreateLine($"Hostile {i + 1} Aim", new[]
                 {
-                    (Vector3)spawns[i], (Vector3)spawns[i]
+                    new Vector3(spawns[i].x, spawns[i].y, 0f), new Vector3(spawns[i].x, spawns[i].y, 0f)
                 }, DangerCoral.WithAlpha(0.18f), 0.022f, 7);
                 hostiles.Add(new Hostile
                 {
-                    Transform = renderer.transform,
+                    Transform = hostileRoot.transform,
                     Renderer = renderer,
                     AimLine = aimLine,
+                    Visual = visual,
+                    VisualBasePosition = visual != null ? visual.localPosition : Vector3.zero,
                     SpawnPosition = spawns[i],
                     ShotTimer = 1.15f + i * 0.42f,
                     ShotInterval = 2.35f + i * 0.18f,
@@ -388,12 +455,24 @@ namespace TactiPulse
 
         private void BuildCore()
         {
-            coreGlowRenderer = CreateSpriteObject("Core Glow", CreateHexSprite(), ObjectiveGold.WithAlpha(0.16f),
-                CorePosition, Vector2.one * 1.45f, 7);
-            coreRenderer = CreateSpriteObject("Core", CreateRingSprite(0.56f), ObjectiveGold,
-                CorePosition, Vector2.one * 0.75f, 9);
-            core = coreRenderer.transform;
-            coreGlowRenderer.transform.SetParent(core, true);
+            var coreRoot = new GameObject("Prototype Extraction Core").transform;
+            coreRoot.SetParent(transform, false);
+            coreRoot.position = ToWorld(CorePosition, 0f);
+            core = coreRoot;
+            var baseObject = CreateMesh(PrimitiveType.Cylinder, "Core Base", ToWorld(CorePosition, 0.07f),
+                new Vector3(1f, 0.12f, 1f), plateMaterial);
+            baseObject.transform.SetParent(core, true);
+            var glow = CreateMesh(PrimitiveType.Cylinder, "Core Glow", ToWorld(CorePosition, 0.15f),
+                new Vector3(1.25f, 0.025f, 1.25f), MakeMaterial("Core Signal Ring", ObjectiveGold, 0.9f));
+            glow.transform.SetParent(core, true);
+            coreGlowRenderer = glow.GetComponent<Renderer>();
+            var housing = CreateMesh(PrimitiveType.Cylinder, "Core", ToWorld(CorePosition, 0.42f),
+                new Vector3(0.42f, 0.42f, 0.42f), objectiveMaterial);
+            housing.transform.SetParent(core, true);
+            coreRenderer = housing.GetComponent<Renderer>();
+            var crown = CreateMesh(PrimitiveType.Cylinder, "Core Crown", ToWorld(CorePosition, 0.68f),
+                new Vector3(0.62f, 0.08f, 0.62f), mintMaterial);
+            crown.transform.SetParent(core, true);
         }
 
         private void StartRun()
@@ -406,22 +485,22 @@ namespace TactiPulse
             damageFeedbackTimer = 0f;
             energy = maxEnergy;
 
-            player.position = new Vector3(PlayerStart.x, PlayerStart.y, 0f);
+            player.position = ToWorld(PlayerStart, 0f);
             player.rotation = Quaternion.identity;
-            playerRenderer.color = Color.white;
-            core.position = new Vector3(CorePosition.x, CorePosition.y, 0f);
+            playerRenderer.material.color = Color.white;
+            core.position = ToWorld(CorePosition, 0f);
             core.rotation = Quaternion.identity;
             core.localScale = Vector3.one;
-            coreRenderer.color = ObjectiveGold;
-            coreGlowRenderer.color = ObjectiveGold.WithAlpha(0.16f);
+            coreRenderer.material.color = ObjectiveGold;
+            coreGlowRenderer.material.color = ObjectiveGold;
 
             ClearProjectiles();
             for (var i = 0; i < hostiles.Count; i++)
             {
                 var hostile = hostiles[i];
-                hostile.Transform.position = hostile.SpawnPosition;
+                hostile.Transform.position = ToWorld(hostile.SpawnPosition, 0f);
                 hostile.Transform.rotation = Quaternion.identity;
-                hostile.Renderer.color = Color.white;
+                hostile.Renderer.material.color = Color.white;
                 hostile.ShotTimer = 1.15f + i * 0.42f;
                 hostile.AimLine.enabled = true;
             }
@@ -454,8 +533,8 @@ namespace TactiPulse
             SetHazardVisible(false);
             if (reason == ResultReason.CoreSecured)
             {
-                coreRenderer.color = SoftWhite;
-                coreGlowRenderer.color = ObjectiveGold.WithAlpha(0.42f);
+                coreRenderer.material.color = SoftWhite;
+                coreGlowRenderer.material.color = ObjectiveGold;
                 core.localScale = Vector3.one * 1.2f;
             }
         }
@@ -481,11 +560,12 @@ namespace TactiPulse
             if (movement.sqrMagnitude > 1f) movement.Normalize();
             if (movement.sqrMagnitude <= 0.01f) return;
 
-            var target = ResolveCoverCollision(player.position, movement * (movementSpeed * Time.deltaTime));
+            var target = ResolveCoverCollision(ToPlanar(player.position), movement * (movementSpeed * Time.deltaTime));
             target.x = Mathf.Clamp(target.x, -7.65f, 7.65f);
             target.y = Mathf.Clamp(target.y, -3.8f, 3.8f);
-            player.position = new Vector3(target.x, target.y, 0f);
-            player.up = movement;
+            player.position = ToWorld(target, 0f);
+            player.rotation = Quaternion.LookRotation(new Vector3(movement.x, 0f, movement.y), Vector3.up);
+            playerIsMoving = true;
         }
 
         private Vector2 ResolveCoverCollision(Vector2 current, Vector2 delta)
@@ -527,7 +607,7 @@ namespace TactiPulse
             }
             if (state != RunState.Execute) return;
 
-            if (Vector2.Distance(player.position, core.position) <= 0.58f)
+            if (Vector2.Distance(ToPlanar(player.position), ToPlanar(core.position)) <= 0.58f)
                 FinishRun(ResultReason.CoreSecured);
             else if (energy <= 0)
                 FinishRun(ResultReason.EnergyDepleted);
@@ -541,8 +621,8 @@ namespace TactiPulse
             {
                 var pulse = 0.34f + Mathf.PingPong(stateElapsed * 0.22f, 0.16f);
                 SetHazardVisible(true);
-                hazard.Ring.color = DangerCoral.WithAlpha(pulse);
-                hazard.Marker.color = DangerCoral.WithAlpha(0.92f);
+                hazard.Ring.material.color = DangerCoral;
+                hazard.Marker.material.color = DangerCoral;
                 return;
             }
             if (state != RunState.Execute)
@@ -567,18 +647,20 @@ namespace TactiPulse
             if (hazard.IsWarning)
             {
                 var progress = Mathf.InverseLerp(safeDuration, safeDuration + hazardWarningDuration, hazardCycleTimer);
-                hazard.Ring.color = DangerCoral.WithAlpha(Mathf.Lerp(0.22f, 0.72f, progress));
-                hazard.Marker.color = DangerCoral.WithAlpha(Mathf.Lerp(0.55f, 1f, progress));
-                hazard.Transform.localScale = Vector3.one * (hazard.Radius * 2f * Mathf.Lerp(0.94f, 1.04f, progress));
+                hazard.Ring.material.color = Color.Lerp(DangerCoral * 0.45f, DangerCoral, progress);
+                hazard.Marker.material.color = Color.Lerp(DangerCoral * 0.55f, DangerCoral, progress);
+                var warningDiameter = hazard.Radius * 2f * Mathf.Lerp(0.94f, 1.04f, progress);
+                hazard.Ring.transform.localScale = new Vector3(warningDiameter, 0.025f, warningDiameter);
                 return;
             }
             if (!hazard.IsActive) return;
 
-            hazard.Ring.color = DangerCoral.WithAlpha(0.92f);
-            hazard.Marker.color = SoftWhite;
-            hazard.Transform.localScale = Vector3.one * (hazard.Radius * 2.12f);
+            hazard.Ring.material.color = DangerCoral;
+            hazard.Marker.material.color = SoftWhite;
+            var activeDiameter = hazard.Radius * 2.12f;
+            hazard.Ring.transform.localScale = new Vector3(activeDiameter, 0.025f, activeDiameter);
             if (!hazard.DamageAcceptedThisCycle &&
-                Vector2.Distance(player.position, hazard.Transform.position) < hazard.Radius + playerRadius)
+                Vector2.Distance(ToPlanar(player.position), ToPlanar(hazard.Transform.position)) < hazard.Radius + playerRadius)
             {
                 hazard.DamageAcceptedThisCycle = true;
                 ApplyDamage();
@@ -591,15 +673,16 @@ namespace TactiPulse
             foreach (var hostile in hostiles)
             {
                 if (hostile.Transform == null || hostile.Renderer == null || hostile.AimLine == null) continue;
-                var toPlayer = (Vector2)player.position - (Vector2)hostile.Transform.position;
-                if (toPlayer.sqrMagnitude > 0.001f) hostile.Transform.up = toPlayer.normalized;
+                var toPlayer = ToPlanar(player.position) - ToPlanar(hostile.Transform.position);
+                if (toPlayer.sqrMagnitude > 0.001f)
+                    hostile.Transform.rotation = Quaternion.LookRotation(new Vector3(toPlayer.x, 0f, toPlayer.y), Vector3.up);
 
                 var aimAlpha = state == RunState.Execute
                     ? 0.12f + Mathf.PingPong(Time.time * 0.32f + hostile.Phase, 0.12f)
                     : 0.07f;
                 hostile.AimLine.enabled = state != RunState.Results;
-                hostile.AimLine.SetPosition(0, hostile.Transform.position);
-                hostile.AimLine.SetPosition(1, player.position);
+                hostile.AimLine.SetPosition(0, ToWorld(ToPlanar(hostile.Transform.position), 0.16f));
+                hostile.AimLine.SetPosition(1, ToWorld(ToPlanar(player.position), 0.16f));
                 var aimColor = DangerCoral.WithAlpha(aimAlpha);
                 hostile.AimLine.startColor = aimColor;
                 hostile.AimLine.endColor = aimColor.WithAlpha(0.02f);
@@ -608,18 +691,18 @@ namespace TactiPulse
                 hostile.ShotTimer -= Time.deltaTime;
                 if (hostile.ShotTimer > 0f) continue;
                 hostile.ShotTimer = hostile.ShotInterval;
-                SpawnProjectile(hostile.Transform.position, toPlayer.normalized);
+                SpawnProjectile(ToPlanar(hostile.Transform.position), toPlayer.normalized);
             }
         }
 
         private void SpawnProjectile(Vector2 origin, Vector2 direction)
         {
-            var trail = CreateSpriteObject("Hostile Pulse", CreateCircleSprite(), DangerCoral,
-                origin + direction * 0.34f, new Vector2(0.16f, 0.16f), 12);
+            var trail = CreateMesh(PrimitiveType.Sphere, "Hostile Pulse", ToWorld(origin + direction * 0.34f, 0.25f),
+                Vector3.one * 0.16f, MakeMaterial("Hostile Pulse", DangerCoral, 0.9f));
             projectiles.Add(new Projectile
             {
                 Transform = trail.transform,
-                Renderer = trail,
+                Renderer = trail.GetComponent<Renderer>(),
                 Velocity = direction * 7.4f,
                 Life = 2.8f
             });
@@ -637,10 +720,10 @@ namespace TactiPulse
                 }
 
                 projectile.Life -= Time.deltaTime;
-                var next = (Vector2)projectile.Transform.position + projectile.Velocity * Time.deltaTime;
-                projectile.Transform.position = next;
+                var next = ToPlanar(projectile.Transform.position) + projectile.Velocity * Time.deltaTime;
+                projectile.Transform.position = ToWorld(next, 0.25f);
                 var hitPlayer = state == RunState.Execute &&
-                                Vector2.Distance(next, player.position) <= playerRadius + 0.11f;
+                                Vector2.Distance(next, ToPlanar(player.position)) <= playerRadius + 0.11f;
                 if (hitPlayer) ApplyDamage();
 
                 if (hitPlayer || projectile.Life <= 0f || IsBlockedByCover(next) ||
@@ -657,7 +740,7 @@ namespace TactiPulse
             if (damageFeedbackTimer > 0.06f) return;
             energy = Mathf.Max(0, energy - 1);
             damageFeedbackTimer = 0.35f;
-            playerRenderer.color = DangerCoral;
+            playerRenderer.material.color = DangerCoral;
         }
 
         private void ClearProjectiles()
@@ -669,10 +752,10 @@ namespace TactiPulse
 
         private void UpdateCoreFeedback()
         {
-            if (damageFeedbackTimer <= 0f && playerRenderer != null) playerRenderer.color = Color.white;
+            if (damageFeedbackTimer <= 0f && playerRenderer != null) playerRenderer.material.color = Color.white;
             if (state == RunState.Results && resultReason == ResultReason.CoreSecured) return;
             core.localScale = Vector3.one * (0.94f + Mathf.Sin(Time.time * 4f) * 0.06f);
-            core.Rotate(0f, 0f, 18f * Time.deltaTime);
+            core.Rotate(0f, 18f * Time.deltaTime, 0f);
         }
 
         private void ResetHazardForPreview()
@@ -681,9 +764,9 @@ namespace TactiPulse
             hazard.DamageAcceptedThisCycle = false;
             hazard.IsWarning = false;
             hazard.IsActive = false;
-            hazard.Transform.localScale = Vector3.one * (hazard.Radius * 2f);
-            hazard.Ring.color = DangerCoral.WithAlpha(0.4f);
-            hazard.Marker.color = DangerCoral.WithAlpha(0.92f);
+            hazard.Ring.transform.localScale = new Vector3(hazard.Radius * 2f, 0.025f, hazard.Radius * 2f);
+            hazard.Ring.material.color = DangerCoral;
+            hazard.Marker.material.color = DangerCoral;
             SetHazardVisible(true);
         }
 
@@ -705,7 +788,7 @@ namespace TactiPulse
         private void SetArenaPresentation(bool preview)
         {
             foreach (var renderer in coverRenderers)
-                renderer.color = preview ? AnalysisMint.WithAlpha(0.14f) : PanelBlack;
+                renderer.material.color = preview ? AnalysisMint : PanelBlack;
             foreach (var edge in coverEdges)
             {
                 var color = preview ? AnalysisMint.WithAlpha(0.88f) : MutedSlate.WithAlpha(0.62f);
@@ -1058,24 +1141,137 @@ namespace TactiPulse
             return texture;
         }
 
-        private SpriteRenderer CreateSpriteObject(string objectName, Sprite sprite, Color color,
-            Vector2 position, Vector2 scale, int sortingOrder)
+        private GameObject CreateMesh(PrimitiveType type, string objectName, Vector3 position, Vector3 scale,
+            Material material)
         {
-            var gameObject = new GameObject(objectName);
+            var gameObject = GameObject.CreatePrimitive(type);
+            gameObject.name = objectName;
             gameObject.transform.SetParent(transform, false);
             gameObject.transform.position = position;
             gameObject.transform.localScale = scale;
-            var renderer = gameObject.AddComponent<SpriteRenderer>();
-            renderer.sprite = sprite;
-            renderer.color = color;
-            renderer.sortingOrder = sortingOrder;
-            return renderer;
+            gameObject.GetComponent<Renderer>().sharedMaterial = material;
+            return gameObject;
         }
 
-        private static Sprite CreateTextureSprite(Texture2D texture)
+        private Transform CreateCharacterModel(Transform owner, string objectName, GameObject prefab,
+            Vector3 targetSize, Material material)
         {
-            return Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height),
-                Vector2.one * 0.5f, 100f, 0, SpriteMeshType.FullRect);
+            var instance = prefab != null
+                ? Instantiate(prefab, owner, false)
+                : CreateMesh(PrimitiveType.Capsule, objectName, owner.position + Vector3.up * targetSize.y * 0.5f,
+                    new Vector3(targetSize.x, targetSize.y * 0.5f, targetSize.z), material);
+            instance.name = objectName;
+            instance.transform.SetParent(owner, false);
+            instance.transform.localPosition = Vector3.zero;
+            instance.transform.localRotation = Quaternion.identity;
+            var renderers = instance.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) return instance.transform;
+
+            foreach (var renderer in renderers)
+            {
+                var materials = new Material[Mathf.Max(1, renderer.sharedMaterials.Length)];
+                for (var i = 0; i < materials.Length; i++) materials[i] = material;
+                renderer.sharedMaterials = materials;
+            }
+
+            var bounds = CombinedBounds(renderers);
+            var size = bounds.size;
+            var scale = Mathf.Min(targetSize.x / Mathf.Max(0.01f, size.x),
+                targetSize.z / Mathf.Max(0.01f, size.z));
+            scale = Mathf.Min(scale, targetSize.y / Mathf.Max(0.01f, size.y));
+            instance.transform.localScale *= scale;
+            bounds = CombinedBounds(renderers);
+            instance.transform.position += Vector3.up * (owner.position.y - bounds.min.y);
+            return instance.transform;
+        }
+
+        private GameObject SpawnModel(GameObject prefab, string objectName, Vector2 position, Vector3 targetSize,
+            Material material)
+        {
+            if (prefab == null)
+                return CreateMesh(PrimitiveType.Cube, objectName, ToWorld(position, targetSize.y * 0.5f), targetSize, material);
+
+            var instance = Instantiate(prefab, transform, false);
+            instance.name = objectName;
+            instance.transform.position = ToWorld(position, 0f);
+            var renderers = instance.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) return instance;
+            foreach (var renderer in renderers)
+            {
+                var materials = new Material[Mathf.Max(1, renderer.sharedMaterials.Length)];
+                for (var i = 0; i < materials.Length; i++) materials[i] = material;
+                renderer.sharedMaterials = materials;
+            }
+
+            var bounds = CombinedBounds(renderers);
+            var size = bounds.size;
+            var scale = Mathf.Min(targetSize.x / Mathf.Max(0.01f, size.x),
+                targetSize.z / Mathf.Max(0.01f, size.z));
+            scale = Mathf.Min(scale, targetSize.y / Mathf.Max(0.01f, size.y));
+            instance.transform.localScale *= scale;
+            bounds = CombinedBounds(renderers);
+            instance.transform.position += Vector3.up * -bounds.min.y;
+            return instance;
+        }
+
+        private static Bounds CombinedBounds(Renderer[] renderers)
+        {
+            var bounds = renderers[0].bounds;
+            for (var i = 1; i < renderers.Length; i++) bounds.Encapsulate(renderers[i].bounds);
+            return bounds;
+        }
+
+        private Material MakeMaterial(string label, Color color, float emission)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Color") ??
+                         Shader.Find("Standard");
+            var material = new Material(shader) { name = label, color = color };
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+            if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+            if (material.HasProperty("_EmissionColor") && emission > 0f)
+            {
+                material.EnableKeyword("_EMISSION");
+                material.SetColor("_EmissionColor", color * emission);
+            }
+            return material;
+        }
+
+        private Material MakeLitMaterial(string label, Color color, float metallic, float smoothness)
+        {
+            var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
+            var material = new Material(shader) { name = label, color = color };
+            if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", color);
+            if (material.HasProperty("_Color")) material.SetColor("_Color", color);
+            if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
+            if (material.HasProperty("_Smoothness")) material.SetFloat("_Smoothness", smoothness);
+            if (material.HasProperty("_Glossiness")) material.SetFloat("_Glossiness", smoothness);
+            return material;
+        }
+
+        private static Vector3 ToWorld(Vector2 position, float height)
+        {
+            return new Vector3(position.x, height, position.y);
+        }
+
+        private static Vector2 ToPlanar(Vector3 position)
+        {
+            return new Vector2(position.x, position.z);
+        }
+
+        private void UpdateCharacterMotion()
+        {
+            if (playerVisual == null) return;
+            playerIsMoving = playerIsMoving && state == RunState.Execute;
+            var bob = playerIsMoving ? Mathf.Abs(Mathf.Sin(Time.time * 15f)) * 0.055f
+                : Mathf.Sin(Time.time * 2.4f) * 0.012f;
+            playerVisual.localPosition = playerVisualBasePosition + Vector3.up * bob;
+            playerIsMoving = false;
+            foreach (var hostile in hostiles)
+            {
+                if (hostile.Visual == null) continue;
+                hostile.Visual.localPosition = hostile.VisualBasePosition +
+                    Vector3.up * (Mathf.Sin(Time.time * 2.2f + hostile.Phase) * 0.012f);
+            }
         }
 
         private LineRenderer CreateLine(string objectName, Vector3[] points, Color color, float width,
@@ -1087,7 +1283,10 @@ namespace TactiPulse
             line.material = lineMaterial;
             line.useWorldSpace = true;
             line.positionCount = points.Length;
-            line.SetPositions(points);
+            var worldPoints = new Vector3[points.Length];
+            for (var i = 0; i < points.Length; i++)
+                worldPoints[i] = ToWorld(new Vector2(points[i].x, points[i].y), 0.06f + points[i].z);
+            line.SetPositions(worldPoints);
             line.startWidth = width;
             line.endWidth = width;
             line.startColor = color;
@@ -1126,41 +1325,6 @@ namespace TactiPulse
             return points;
         }
 
-        private static Sprite CreateSquareSprite() => CreateProceduralSprite((x, y) => true);
-        private static Sprite CreateCircleSprite() => CreateProceduralSprite((x, y) => x * x + y * y <= 1f);
-        private static Sprite CreateRingSprite(float innerRadius) =>
-            CreateProceduralSprite((x, y) =>
-            {
-                var distance = x * x + y * y;
-                return distance <= 1f && distance >= innerRadius * innerRadius;
-            });
-        private static Sprite CreateTriangleSprite() =>
-            CreateProceduralSprite((x, y) => y >= -0.8f && y <= 1f && Mathf.Abs(x) <= (1f - y) * 0.58f);
-        private static Sprite CreateHexSprite() =>
-            CreateProceduralSprite((x, y) => Mathf.Abs(x) <= 0.86f && Mathf.Abs(y) <= 1f &&
-                                                  Mathf.Abs(x) + Mathf.Abs(y) * 0.5f <= 1.12f);
-
-        private static Sprite CreateProceduralSprite(System.Func<float, float, bool> contains)
-        {
-            const int size = 64;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
-            {
-                filterMode = FilterMode.Bilinear,
-                wrapMode = TextureWrapMode.Clamp,
-                name = "TactiPulse Procedural Sprite"
-            };
-            var pixels = new Color[size * size];
-            for (var y = 0; y < size; y++)
-            for (var x = 0; x < size; x++)
-            {
-                var normalizedX = x / (size - 1f) * 2f - 1f;
-                var normalizedY = y / (size - 1f) * 2f - 1f;
-                pixels[y * size + x] = contains(normalizedX, normalizedY) ? Color.white : Color.clear;
-            }
-            texture.SetPixels(pixels);
-            texture.Apply();
-            return Sprite.Create(texture, new Rect(0f, 0f, size, size), Vector2.one * 0.5f, size);
-        }
 
         private static Color Hex(string value)
         {

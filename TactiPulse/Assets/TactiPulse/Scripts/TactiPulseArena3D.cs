@@ -35,6 +35,7 @@ namespace TactiPulse
         private Transform weapon;
         private Vector3 weaponRestPosition;
         private Material floorMaterial;
+        private Material seamMaterial;
         private Material wallMaterial;
         private Material coverMaterial;
         private Material playerMaterial;
@@ -44,6 +45,7 @@ namespace TactiPulse
         private Material limeMaterial;
         private Texture2D pixel;
         private TactiPulseHud hud;
+        private Vector3 playerVisualBasePosition;
         private GUIStyle titleStyle;
         private GUIStyle microStyle;
         private GUIStyle numberStyle;
@@ -54,6 +56,7 @@ namespace TactiPulse
         private float hitMarkerTimer;
         private float elapsed;
         private bool missionComplete;
+        private bool playerIsMoving;
         private readonly TactiPulseRunClock runClock = new(0f, 0f);
 
         private sealed class Enemy
@@ -61,6 +64,9 @@ namespace TactiPulse
             public Transform Root;
             public Renderer[] Renderers;
             public Transform Visual;
+            public Vector3 VisualBasePosition;
+            public float MotionPhase;
+            public bool Moving;
             public Vector3 Anchor;
             public Vector3[] PatrolPoints;
             public int PatrolIndex;
@@ -142,17 +148,16 @@ namespace TactiPulse
             }
             UpdatePreviewOverlay();
             UpdateGroundMarkers();
-            UpdateCharacterBillboards();
+            UpdateCharacterMotion();
             UpdateCombatFx();
             UpdateCamera();
         }
 
         private void BuildMaterials()
         {
-            floorMaterial = MakeMaterial("Deck", TactiPulseTheme.Deck, 0.1f);
-            wallMaterial = MakeMaterial("Astra Walls", TactiPulseTheme.Wall, 0.18f);
-            // Lighter armor values keep the physical blockers readable over the
-            // dark baked arena deck at every output resolution.
+            floorMaterial = MakeLitMaterial("Tactical Deck", TactiPulseTheme.Deck, 0.22f, 0.48f);
+            seamMaterial = MakeMaterial("Deck Inlay", Hex("1A302A"), 0.08f);
+            wallMaterial = MakeLitMaterial("Astra Walls", TactiPulseTheme.Wall, 0.38f, 0.48f);
             coverMaterial = MakeLitMaterial("Armor Graphite", TactiPulseTheme.Armor, 0.64f, 0.56f);
             playerMaterial = MakeTexturedLitMaterial("Operative Armor",
                 Resources.Load<Texture2D>("Characters/Textures/T_Superhero_Male_Light"), TactiPulseTheme.OperativeTint, 0.24f, 0.4f);
@@ -247,19 +252,21 @@ namespace TactiPulse
 
         private void BuildArena()
         {
-            var arenaTexture = Resources.Load<Texture2D>("Art/TactiPulseArena");
-            var deck = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            deck.name = "Approved Top-Down Arena Deck";
-            deck.transform.SetParent(transform, false);
-            deck.transform.position = new Vector3(0f, -0.06f, 0f);
-            deck.transform.localScale = new Vector3(1.8f, 1f, 1.0125f);
-            var deckRenderer = deck.GetComponent<Renderer>();
-            deckRenderer.sharedMaterial = MakeTexturedMaterial("Approved Arena Art", arenaTexture);
-            var deckCollider = deck.GetComponent<Collider>();
-            if (deckCollider != null) Destroy(deckCollider);
+            CreatePrimitive(PrimitiveType.Cube, "Tactical Arena Deck", transform,
+                new Vector3(0f, -0.16f, 0f), new Vector3(18f, 0.32f, 10.2f), floorMaterial);
 
-            // Real raised cover is aligned to the three blocks painted into the approved arena art.
-            // The same bounds drive movement, projectile collision and enemy line-of-sight.
+            for (var x = -7; x <= 7; x += 2)
+                CreatePrimitive(PrimitiveType.Cube, "Deck Floor Seam", transform,
+                    new Vector3(x, 0.006f, 0f), new Vector3(0.035f, 0.012f, 9.8f), seamMaterial);
+            for (var z = -4; z <= 4; z += 2)
+                CreatePrimitive(PrimitiveType.Cube, "Deck Floor Seam", transform,
+                    new Vector3(0f, 0.006f, z), new Vector3(17.8f, 0.012f, 0.035f), seamMaterial);
+
+            BuildArenaPerimeter();
+            BuildArenaProps();
+
+            // These are physical raised cover blocks; their bounds also drive movement,
+            // projectile collision, and enemy line-of-sight.
             AddCoverBlock("North Barricade", new Vector3(-0.85f, 0f, 1.65f), new Vector3(3.0f, 0.52f, 0.92f));
             AddCoverBlock("West Barricade", new Vector3(-3.45f, 0f, -0.55f), new Vector3(0.92f, 0.52f, 2.05f));
             AddCoverBlock("South Barricade", new Vector3(2.35f, 0f, -1.55f), new Vector3(2.85f, 0.52f, 0.92f));
@@ -267,44 +274,68 @@ namespace TactiPulse
             BuildExtractionDevice(TactiPulseArenaConfig.ExtractionPosition);
         }
 
-        private void BuildExtractionDevice(Vector3 center)
+        private void BuildArenaPerimeter()
         {
-            CreateGameplaySprite("Extraction Core Assembly", Resources.Load<Texture2D>("Art/Gameplay/ExtractionCore"),
-                center + Vector3.up * 0.12f, 0.78f, 8);
+            CreatePrimitive(PrimitiveType.Cube, "North Arena Wall", transform,
+                new Vector3(0f, 0.28f, 4.92f), new Vector3(18f, 0.56f, 0.24f), wallMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "South Arena Wall", transform,
+                new Vector3(0f, 0.28f, -4.92f), new Vector3(18f, 0.56f, 0.24f), wallMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "East Arena Wall", transform,
+                new Vector3(8.82f, 0.28f, 0f), new Vector3(0.24f, 0.56f, 10.1f), wallMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "West Arena Wall", transform,
+                new Vector3(-8.82f, 0.28f, 0f), new Vector3(0.24f, 0.56f, 10.1f), wallMaterial);
+
+            CreatePrimitive(PrimitiveType.Cube, "North Mint Light Strip", transform,
+                new Vector3(0f, 0.58f, 4.77f), new Vector3(17.4f, 0.045f, 0.035f), mintMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "South Mint Light Strip", transform,
+                new Vector3(0f, 0.58f, -4.77f), new Vector3(17.4f, 0.045f, 0.035f), mintMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "East Mint Light Strip", transform,
+                new Vector3(8.67f, 0.58f, 0f), new Vector3(0.035f, 0.045f, 9.5f), mintMaterial);
+            CreatePrimitive(PrimitiveType.Cube, "West Mint Light Strip", transform,
+                new Vector3(-8.67f, 0.58f, 0f), new Vector3(0.035f, 0.045f, 9.5f), mintMaterial);
         }
 
-        private Transform CreateGameplaySprite(string label, Texture2D texture, Vector3 position, float scale,
-            int sortingOrder)
+        private void BuildArenaProps()
         {
-            if (texture == null) return null;
-            var spriteObject = new GameObject(label);
-            spriteObject.transform.SetParent(transform, false);
-            spriteObject.transform.position = position;
-            spriteObject.transform.localScale = Vector3.one * scale;
-            // Environment decals lie on the deck.  Keeping them out of the
-            // character billboard system prevents their lower halves from
-            // intersecting and disappearing below the arena plane.
-            spriteObject.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
-            var renderer = spriteObject.AddComponent<SpriteRenderer>();
-            renderer.sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height),
-                new Vector2(0.5f, 0.5f), 512f, 0u, SpriteMeshType.FullRect);
-            renderer.sortingOrder = sortingOrder;
-            return spriteObject.transform;
+            var crate = Resources.Load<GameObject>("SciFiKit/Props/Prop_Crate3");
+            var crateAlt = Resources.Load<GameObject>("SciFiKit/Props/Prop_Crate4");
+            var computer = Resources.Load<GameObject>("SciFiKit/Props/Prop_Computer");
+            var barrel = Resources.Load<GameObject>("SciFiKit/Props/Prop_Barrel_Large");
+            var propSize = new Vector3(0.8f, 0.95f, 0.8f);
+            SpawnModel(crate, "Northwest Supply Crate", new Vector3(-7.65f, 0f, 3.75f),
+                Quaternion.Euler(0f, 18f, 0f), propSize, coverMaterial);
+            SpawnModel(computer, "Northeast Control Console", new Vector3(7.65f, 0f, 3.75f),
+                Quaternion.Euler(0f, -18f, 0f), propSize, wallMaterial);
+            SpawnModel(barrel, "Southwest Fuel Drum", new Vector3(-7.65f, 0f, -3.75f),
+                Quaternion.identity, propSize, enemyMaterial);
+            SpawnModel(crateAlt, "Southeast Supply Crate", new Vector3(7.65f, 0f, -3.75f),
+                Quaternion.Euler(0f, -24f, 0f), propSize, coverMaterial);
+        }
+
+        private void BuildExtractionDevice(Vector3 center)
+        {
+            var core = new GameObject("Extraction Core Assembly").transform;
+            core.SetParent(transform, false);
+            core.position = center;
+            CreatePrimitive(PrimitiveType.Cylinder, "Extraction Core Base", core,
+                new Vector3(0f, 0.07f, 0f), new Vector3(1.0f, 0.14f, 1.0f), wallMaterial);
+            CreatePrimitive(PrimitiveType.Cylinder, "Extraction Core Signal Ring", core,
+                new Vector3(0f, 0.16f, 0f), new Vector3(0.82f, 0.025f, 0.82f), limeMaterial);
+            CreatePrimitive(PrimitiveType.Cylinder, "Extraction Core Housing", core,
+                new Vector3(0f, 0.4f, 0f), new Vector3(0.42f, 0.5f, 0.42f), mintMaterial);
+            CreatePrimitive(PrimitiveType.Cylinder, "Extraction Core Crown", core,
+                new Vector3(0f, 0.68f, 0f), new Vector3(0.62f, 0.09f, 0.62f), limeMaterial);
         }
 
         private void AddCoverBlock(string label, Vector3 center, Vector3 size)
         {
+            CreatePrimitive(PrimitiveType.Cube, label, transform,
+                center + Vector3.up * (size.y * 0.5f), size, coverMaterial);
+            CreatePrimitive(PrimitiveType.Cube, $"{label} Signal Trim", transform,
+                center + Vector3.up * (size.y + 0.025f),
+                new Vector3(size.x * 0.9f, 0.035f, size.z * 0.9f), mintMaterial);
             coverBounds.Add(new Bounds(new Vector3(center.x, 0.5f, center.z),
                 new Vector3(size.x, 2.4f, size.z)));
-        }
-
-        private Material MakeTexturedMaterial(string label, Texture2D texture)
-        {
-            var shader = Shader.Find("Universal Render Pipeline/Unlit") ?? Shader.Find("Unlit/Texture");
-            var material = new Material(shader) { name = label, color = Color.white };
-            if (material.HasProperty("_BaseMap")) material.SetTexture("_BaseMap", texture);
-            if (material.HasProperty("_MainTex")) material.SetTexture("_MainTex", texture);
-            return material;
         }
 
         private GameObject SpawnModel(GameObject prefab, string label, Vector3 position, Quaternion rotation,
@@ -328,6 +359,8 @@ namespace TactiPulse
                 targetSize.z / Mathf.Max(0.01f, size.z));
             if (targetSize.y > 0.01f) scale = Mathf.Min(scale, targetSize.y / Mathf.Max(0.01f, size.y));
             instance.transform.localScale *= scale;
+            bounds = CombinedBounds(renderers);
+            instance.transform.position += Vector3.up * (position.y - bounds.min.y);
             return instance;
         }
 
@@ -344,8 +377,10 @@ namespace TactiPulse
             root.transform.SetParent(transform);
             root.transform.position = TactiPulseArenaConfig.PlayerSpawn;
             player = root.transform;
-            playerVisual = CreateCharacterSprite(root.transform, "Operative Combat Render",
-                Resources.Load<Texture2D>("Art/Characters/Operative_TopDown"), 520f, 0.55f);
+            var operativeModel = Resources.Load<GameObject>("Characters/Superhero_Male_FullBody");
+            playerVisual = CreateCharacterModel(root.transform, "Operative 3D Character", operativeModel,
+                new Vector3(0.9f, 1.8f, 0.9f), playerMaterial);
+            if (playerVisual != null) playerVisualBasePosition = playerVisual.localPosition;
             var muzzle = new GameObject("Operative Muzzle");
             muzzle.transform.SetParent(root.transform, false);
             muzzle.transform.localPosition = new Vector3(0.5f, 0.78f, 0.72f);
@@ -353,43 +388,55 @@ namespace TactiPulse
             weaponRestPosition = weapon.localPosition;
         }
 
-        private Transform CreateCharacterSprite(Transform owner, string label, Texture2D texture, float pixelsPerUnit, float scale)
+        private Transform CreateCharacterModel(Transform owner, string label, GameObject prefab, Vector3 targetSize,
+            Material material)
         {
-            if (texture == null) return null;
-            var spriteObject = new GameObject(label);
-            spriteObject.transform.SetParent(owner, false);
-            spriteObject.transform.localPosition = new Vector3(0f, 0.08f, 0f);
-            spriteObject.transform.localScale = Vector3.one * scale;
-            var renderer = spriteObject.AddComponent<SpriteRenderer>();
-            renderer.sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height),
-                new Vector2(0.5f, 0.06f), pixelsPerUnit, 0u, SpriteMeshType.FullRect);
-            renderer.sortingOrder = 20;
-            return spriteObject.transform;
+            if (prefab == null) return null;
+            var instance = Instantiate(prefab, owner, false);
+            instance.name = label;
+            instance.transform.localPosition = Vector3.zero;
+            instance.transform.localRotation = Quaternion.identity;
+            var renderers = instance.GetComponentsInChildren<Renderer>(true);
+            if (renderers.Length == 0) return instance.transform;
+            foreach (var renderer in renderers)
+            {
+                var slots = Mathf.Max(1, renderer.sharedMaterials.Length);
+                var materials = new Material[slots];
+                for (var i = 0; i < slots; i++) materials[i] = material;
+                renderer.sharedMaterials = materials;
+            }
+            var bounds = CombinedBounds(renderers);
+            var size = bounds.size;
+            var scale = Mathf.Min(targetSize.x / Mathf.Max(0.01f, size.x),
+                targetSize.z / Mathf.Max(0.01f, size.z));
+            scale = Mathf.Min(scale, targetSize.y / Mathf.Max(0.01f, size.y));
+            instance.transform.localScale *= scale;
+            bounds = CombinedBounds(renderers);
+            instance.transform.position += Vector3.up * (owner.position.y - bounds.min.y);
+            return instance.transform;
         }
 
-        private void UpdateCharacterBillboards()
+        private void UpdateCharacterMotion()
         {
-            if (arenaCamera == null) return;
-            var facing = Quaternion.LookRotation(-arenaCamera.transform.forward, arenaCamera.transform.up);
             if (playerVisual != null)
             {
-                playerVisual.rotation = facing;
-                var playerRenderer = playerVisual.GetComponent<SpriteRenderer>();
-                if (playerRenderer != null && Mathf.Abs(player.forward.x) > 0.08f)
-                    playerRenderer.flipX = player.forward.x < 0f;
+                var moving = playerIsMoving && runClock.Phase == RunPhase.Execute;
+                var bob = moving ? Mathf.Abs(Mathf.Sin(elapsed * 15f)) * 0.065f
+                    : Mathf.Sin(elapsed * 2.4f) * 0.018f;
+                playerVisual.localPosition = playerVisualBasePosition + Vector3.up * bob;
             }
             foreach (var enemy in enemies)
             {
                 if (enemy.Visual == null) continue;
-                enemy.Visual.rotation = facing;
-                var enemyRenderer = enemy.Visual.GetComponent<SpriteRenderer>();
-                if (enemyRenderer != null && Mathf.Abs(enemy.Root.forward.x) > 0.08f)
-                    enemyRenderer.flipX = enemy.Root.forward.x < 0f;
+                var bob = enemy.Moving ? Mathf.Abs(Mathf.Sin(elapsed * 13f + enemy.MotionPhase)) * 0.055f
+                    : Mathf.Sin(elapsed * 2.2f + enemy.MotionPhase) * 0.015f;
+                enemy.Visual.localPosition = enemy.VisualBasePosition + Vector3.up * bob;
             }
         }
 
         private void UpdatePlayer()
         {
+            playerIsMoving = false;
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
             var move = Vector3.zero;
@@ -405,7 +452,10 @@ namespace TactiPulse
             candidate.z = Mathf.Clamp(candidate.z, TactiPulseArenaConfig.PlayerMinZ, TactiPulseArenaConfig.PlayerMaxZ);
             // Allow escaping when sliding cover moves onto the operative.
             if ((!Blocked(candidate) || Blocked(player.position)) && !CrowdedByUnit(candidate, player))
+            {
+                playerIsMoving = move.sqrMagnitude > 0.001f && (candidate - player.position).sqrMagnitude > 0.0001f;
                 player.position = candidate;
+            }
 
             // The red projection is a damaging field, not solid cover.  Suit
             // energy drains continuously for as long as the operative remains
@@ -473,6 +523,7 @@ namespace TactiPulse
             foreach (var enemy in enemies)
             {
                 if (!enemy.Alive) continue;
+                enemy.Moving = false;
 
                 // Patrol between authored arena-safe points.  This produces
                 // unmistakable movement while preventing enemies from walking
@@ -487,6 +538,7 @@ namespace TactiPulse
                     if (!Blocked(next) && !CrowdedByUnit(next, enemy.Root))
                     {
                         enemy.Root.position = next;
+                        enemy.Moving = patrolDirection.sqrMagnitude > 0.0001f;
                         if (patrolDirection.sqrMagnitude > 0.0001f)
                             enemy.Root.rotation = Quaternion.LookRotation(patrolDirection.normalized, Vector3.up);
                     }

@@ -66,6 +66,63 @@ namespace TactiPulse.PlayTests
             yield return null;
         }
 
+        [UnityTest]
+        public IEnumerator ArenaCharactersAndDeck_UseThreeDimensionalMeshes()
+        {
+            yield return LoadBooth();
+            var operative = GameObject.Find("TactiPulse Operative");
+            Assert.IsNotNull(operative);
+            var meshCount = operative.GetComponentsInChildren<MeshRenderer>(true).Length +
+                            operative.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length;
+            Assert.Greater(meshCount, 0,
+                "the operative should be represented by a 3D model");
+            Assert.AreEqual(0, operative.GetComponentsInChildren<SpriteRenderer>(true).Length,
+                "the operative should not use a billboard sprite");
+            var hostile = GameObject.Find("Hostile Soldier 1");
+            Assert.IsNotNull(hostile);
+            var hostileMeshCount = hostile.GetComponentsInChildren<MeshRenderer>(true).Length +
+                                   hostile.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length;
+            Assert.Greater(hostileMeshCount, 0, "hostiles should be represented by 3D models");
+            Assert.IsNotNull(GameObject.Find("Tactical Arena Deck"), "the arena floor should be a 3D deck");
+            var core = GameObject.Find("Extraction Core Assembly");
+            Assert.IsNotNull(core);
+            Assert.Greater(core.GetComponentsInChildren<MeshRenderer>(true).Length, 0,
+                "the extraction core should be built from 3D geometry");
+            Assert.AreEqual(0, Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Length,
+                "arena characters and environment should not depend on picture sprites");
+        }
+
+        [UnityTest]
+        public IEnumerator PrototypeCharactersAndEnvironment_UseThreeDimensionalMeshes()
+        {
+            SceneManager.LoadScene("TactiPulsePrototype");
+            yield return null;
+            yield return null;
+
+            var operative = GameObject.Find("Player Operative");
+            Assert.IsNotNull(operative);
+            Assert.Greater(operative.GetComponentsInChildren<MeshRenderer>(true).Length +
+                           operative.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length, 0,
+                "the prototype operative should use a 3D model");
+            var hostile = GameObject.Find("Hostile Operative 1");
+            Assert.IsNotNull(hostile);
+            Assert.Greater(hostile.GetComponentsInChildren<MeshRenderer>(true).Length +
+                           hostile.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length, 0,
+                "prototype hostiles should use 3D models");
+            Assert.IsNotNull(GameObject.Find("Tactical Prototype Deck"),
+                "the prototype environment should contain a 3D deck");
+            Assert.AreEqual(0, Object.FindObjectsByType<SpriteRenderer>(FindObjectsSortMode.None).Length,
+                "the prototype should not depend on picture sprites");
+
+            var start = operative.transform.position;
+            yield return new WaitForSeconds(3.1f);
+            yield return Hold(keyboard.dKey, 0.3f);
+            Assert.Greater(operative.transform.position.x, start.x + 0.3f,
+                "the 3D operative should move across the X/Z arena when input is pressed");
+            Assert.AreEqual(start.z, operative.transform.position.z, 0.05f,
+                "rightward movement should not shift the operative off the arena plane");
+        }
+
         private static IEnumerator StartLiveRun(string name, Difficulty difficulty = Difficulty.Operative)
         {
             yield return LoadBooth();

@@ -591,7 +591,7 @@ PlayerSettings:
   webProgressiveAssetLoading: 0
   scriptingDefineSymbols:
     Standalone: APP_UI_EDITOR_ONLY;SENTIS_ANALYTICS_ENABLED
-    WebGL: APP_UI_EDITOR_ONLY
+    WebGL: APP_UI_EDITOR_ONLY;SENTIS_ANALYTICS_ENABLED
   additionalCompilerArguments: {}
   platformArchitecture: {}
   scriptingBackend:
@@ -696,7 +696,7 @@ PlayerSettings:
   framebufferDepthMemorylessMode: 0
   qualitySettingsNames: []
   projectName: TactiPulse
-  organizationId: ab4ab41e-84ff-4896-0000-0a402ce5a110
+  organizationId: developergloria091
   cloudEnabled: 0
   legacyClampBlendShapeWeights: 0
   hmiLoadingImage: {fileID: 0}
