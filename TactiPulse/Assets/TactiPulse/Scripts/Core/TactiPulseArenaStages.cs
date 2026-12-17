@@ -63,6 +63,8 @@ namespace TactiPulse.Core
         internal TurretSpec[] Turrets = { };
         internal Vector3[] Mines = { };
         internal SlidingCoverSpec[] SlidingCover = { };
+        internal int Barrels = 1;           // How many of the map's barrels and ammo crates are used.
+        internal int AmmoCrates = 1;
     }
 
     internal static class TactiPulseArenaStages
@@ -87,24 +89,25 @@ namespace TactiPulse.Core
         {
             new()
             {
-                Name = "LEARN", PreviewSeconds = 3.5f, ExecuteSeconds = 40f,
+                Name = "LEARN", PreviewSeconds = 5f, ExecuteSeconds = 40f,
                 EnemyFireInterval = 3.0f, EnemyProjectileSpeed = 9f,
                 Enemies = new[] { WestPatrol, EastPatrol },
                 Hazards = new[] { new HazardSpec { Center = P(0.35f, -0.15f), Radius = 1.05f } }
             },
             new()
             {
-                Name = "ADAPT", PreviewSeconds = 3f, ExecuteSeconds = 50f,
+                Name = "ADAPT", PreviewSeconds = 4.5f, ExecuteSeconds = 50f,
                 EnemyFireInterval = 2.4f, EnemyProjectileSpeed = 10f, ParryEveryNthShot = 2,
                 Enemies = new[] { WestPatrol, NorthPatrol, EastPatrol },
                 Hazards = new[] { new HazardSpec { Center = P(0.35f, -0.15f), Radius = 1.05f, Cycle = 3f, LiveSeconds = 1.4f } },
                 Gates = new[] { CoreGate },
                 Turrets = new[] { NorthTurret },
-                Mines = new[] { P(-2.0f, -2.6f), P(5.8f, 1.8f) }
+                Mines = new[] { P(-2.0f, -2.6f), P(5.8f, 1.8f) },
+                Barrels = 2
             },
             new()
             {
-                Name = "CLUTCH", PreviewSeconds = 2.5f, ExecuteSeconds = 60f,
+                Name = "CLUTCH", PreviewSeconds = 4f, ExecuteSeconds = 60f,
                 EnemyFireInterval = 1.9f, EnemyProjectileSpeed = 12f, ParryEveryNthShot = 2,
                 Enemies = new[] { WestPatrol, NorthPatrol, EastPatrol, CoreGuard },
                 Hazards = new[]
@@ -126,7 +129,8 @@ namespace TactiPulse.Core
                 SlidingCover = new[]
                 {
                     new SlidingCoverSpec { From = P(1.2f, -3.3f), To = P(6.2f, -3.3f), Size = new Vector3(0.9f, 0.52f, 0.9f), Speed = 1.6f }
-                }
+                },
+                Barrels = 2, AmmoCrates = 2
             }
         };
     }

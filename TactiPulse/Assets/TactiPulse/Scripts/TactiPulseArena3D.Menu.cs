@@ -24,7 +24,20 @@ namespace TactiPulse
 
         private static readonly (string Key, string Action)[] Controls =
         {
-            ("WASD", "MOVE"), ("MOUSE", "AIM"), ("CLICK", "FIRE  (SPACE OR F)"), ("Q", "PARRY CYAN SHOTS  (RIGHT CLICK)")
+            ("WASD", "MOVE"), ("SHIFT", "DASH THROUGH SHOTS, LASERS AND MINES"), ("MOUSE", "AIM"), ("HOLD E", "TURN A LASER OFF AT ITS SWITCH"),
+            ("CLICK", "FIRE  (SPACE OR F)"), ("Q", "PARRY CYAN SHOTS  (RIGHT CLICK)"), ("R", "RELOAD"), ("DRAG", "DRAW YOUR ROUTE IN PREVIEW")
+        };
+
+        private static readonly (string Key, string Action)[] SteerControls =
+        {
+            ("R CLICK", "RUN TO THE POINTER  (W)"), ("SHIFT", "DASH THROUGH SHOTS, LASERS AND MINES"), ("MOUSE", "STEER AND AIM"), ("HOLD E", "TURN A LASER OFF AT ITS SWITCH"),
+            ("CLICK", "FIRE  (SPACE OR F)"), ("Q", "PARRY CYAN SHOTS"), ("R", "RELOAD"), ("DRAG", "DRAW YOUR ROUTE IN PREVIEW")
+        };
+
+        private static readonly (string Key, string Action)[] PadControls =
+        {
+            ("L STICK", "MOVE"), ("A", "DASH THROUGH SHOTS, LASERS AND MINES"), ("R STICK", "AIM"), ("HOLD Y", "TURN A LASER OFF AT ITS SWITCH"),
+            ("RT", "FIRE"), ("B", "PARRY CYAN SHOTS"), ("X", "RELOAD"), ("L STICK", "DRAW YOUR ROUTE IN PREVIEW")
         };
 
         private MenuScreen menuScreen = MenuScreen.Home;
@@ -164,21 +177,20 @@ namespace TactiPulse
 
         private void HandleHomeKeys()
         {
-            var e = Event.current;
-            if (e.type != EventType.KeyDown) return;
-            switch (e.keyCode)
+            if (!MenuKey(out var key)) return;
+            switch (key)
             {
                 case KeyCode.LeftArrow: homeFocus = (homeFocus + HomeItems.Length - 1) % HomeItems.Length; break;
                 case KeyCode.RightArrow: homeFocus = (homeFocus + 1) % HomeItems.Length; break;
                 case KeyCode.Return:
                 case KeyCode.KeypadEnter:
                     if (MenuReady) ActivateHomeItem(homeFocus);
-                    e.Use();
+                    UseMenuKey();
                     return;
                 default: return;
             }
             audio.Play(Sfx.Click);
-            e.Use();
+            UseMenuKey();
         }
 
         private void ActivateHomeItem(int index)
@@ -203,9 +215,8 @@ namespace TactiPulse
             DrawRect(card, TactiPulseTheme.Coal);
             DrawCard(card, TactiPulseTheme.Signal);
             GUI.Label(new Rect(card.x + 36f, card.y + 26f, size.x - 120f, 46f), title, new GUIStyle(hud.Display) { fontSize = 34 });
-            var e = Event.current;
-            var dismissed = e.type == EventType.KeyDown && e.keyCode == KeyCode.Escape;
-            if (dismissed) e.Use();
+            var dismissed = MenuKey(out var key) && key == KeyCode.Escape;
+            if (dismissed) UseMenuKey();
             if (hud.IconButton(new Rect(card.xMax - 70f, card.y + 26f, 42f, 42f), "Close") || dismissed)
             {
                 menuPanel = MenuPanel.None;
@@ -216,12 +227,12 @@ namespace TactiPulse
 
         private void DrawHowToPlay(float width, float height)
         {
-            var card = BeginPanel(width, height, new Vector2(840f, 440f), "HOW TO PLAY");
+            var card = BeginPanel(width, height, new Vector2(920f, 596f), "HOW TO PLAY");
             var x = card.x + 36f;
             var steps = new[]
             {
-                ("PREVIEW", "You get about three seconds. Remember patrol routes, lasers and mines."),
-                ("EXECUTE", "Most of that disappears. Use cover and take out every hostile."),
+                ("PREVIEW", "You get about five seconds. Remember the threats and draw a path to the exit."),
+                ("EXECUTE", "Most of that disappears. Use cover, shoot barrels and take out every hostile."),
                 ("EXTRACT", "Reach the green core before the timer or your energy runs out.")
             };
             for (var i = 0; i < steps.Length; i++)
@@ -232,31 +243,39 @@ namespace TactiPulse
                     new GUIStyle(hud.Note) { fontSize = 18, normal = { textColor = TactiPulseTheme.Bone } });
             }
             DrawRect(new Rect(x, card.y + 276f, card.width - 72f, 1f), TactiPulseTheme.Bone.WithAlpha(0.18f));
-            for (var i = 0; i < Controls.Length; i++)
+            var controls = usingPad ? PadControls : mouseSteering ? SteerControls : Controls;
+            for (var i = 0; i < controls.Length; i++)
             {
-                var cell = new Rect(x + i % 2 * 300f, card.y + 304f + i / 2 * 58f, 300f, 40f);
-                hud.KeyCap(new Rect(cell.x, cell.y, 84f, 40f), Controls[i].Key);
-                GUI.Label(new Rect(cell.x + 102f, cell.y, 380f, 40f), Controls[i].Action, new GUIStyle(hud.Note) { fontSize = 17 });
+                var cell = new Rect(x + i % 2 * 330f, card.y + 296f + i / 2 * 52f, 300f, 40f);
+                hud.KeyCap(new Rect(cell.x, cell.y, 84f, 40f), controls[i].Key);
+                GUI.Label(new Rect(cell.x + 102f, cell.y, 416f, 40f), controls[i].Action, new GUIStyle(hud.Note) { fontSize = 17 });
+            }
+            var tips = new (string Art, string Text)[]
+                { ("AmmoCrate", "AMMO  +18"), ("Medkit", "ENERGY  +35"), ("Intel", "BONUS  +250"), ("Barrel", "SHOOT IT") };
+            for (var i = 0; i < tips.Length; i++)
+            {
+                var at = new Vector2(x + i * 212f, card.y + 508f);
+                hud.Picture(new Rect(at.x, at.y, 64f, 64f), "Items/" + tips[i].Art, new Rect(0.2f, 0.1f, 0.6f, 0.66f), Color.white);
+                GUI.Label(new Rect(at.x + 72f, at.y + 12f, 140f, 40f), tips[i].Text, new GUIStyle(hud.MenuItem) { fontSize = 17 });
             }
         }
 
         private void DrawSettings(float width, float height)
         {
-            var e = Event.current;
             var toggleOrStep = 0;
-            if (e.type == EventType.KeyDown)
+            if (MenuKey(out var key))
             {
-                if (e.keyCode == KeyCode.UpArrow || e.keyCode == KeyCode.DownArrow)
+                if (key == KeyCode.UpArrow || key == KeyCode.DownArrow)
                 {
-                    settingsFocus = Mathf.Clamp(settingsFocus + (e.keyCode == KeyCode.DownArrow ? 1 : -1), 0, 3);
-                    e.Use();
+                    settingsFocus = Mathf.Clamp(settingsFocus + (key == KeyCode.DownArrow ? 1 : -1), 0, 4);
+                    UseMenuKey();
                 }
-                else if (e.keyCode == KeyCode.LeftArrow) { toggleOrStep = -1; e.Use(); }
-                else if (e.keyCode == KeyCode.RightArrow || (e.keyCode == KeyCode.Return && MenuReady)) { toggleOrStep = 1; e.Use(); }
+                else if (key == KeyCode.LeftArrow) { toggleOrStep = -1; UseMenuKey(); }
+                else if (key == KeyCode.RightArrow || (key == KeyCode.Return && MenuReady)) { toggleOrStep = 1; UseMenuKey(); }
             }
 
-            var card = BeginPanel(width, height, new Vector2(680f, 410f), "SETTINGS");
-            var labels = new[] { "MUSIC", "SOUND EFFECTS", "ALL SOUND", "REDUCED EFFECTS" };
+            var card = BeginPanel(width, height, new Vector2(680f, 476f), "SETTINGS");
+            var labels = new[] { "MUSIC", "SOUND EFFECTS", "ALL SOUND", "REDUCED EFFECTS", "MOUSE STEERING" };
             for (var i = 0; i < labels.Length; i++)
             {
                 var row = new Rect(card.x + 24f, card.y + 100f + i * 66f, card.width - 48f, 56f);
@@ -275,17 +294,19 @@ namespace TactiPulse
                     settingsFocus = i;
                     continue;
                 }
-                var on = i == 2 ? !audio.Muted : reducedEffects;
+                var on = i == 2 ? !audio.Muted : i == 3 ? reducedEffects : mouseSteering;
                 var pick = -1;
                 if (DrawOption(new Rect(control.x, control.y - 4f, 156f, 40f), "ON", "", on)) pick = 1;
                 if (DrawOption(new Rect(control.x + 164f, control.y - 4f, 156f, 40f), "OFF", "", !on)) pick = 0;
                 if (pick >= 0) settingsFocus = i;
                 if (step == 0 && (pick < 0 || pick == 1 == on)) continue;
                 if (i == 2) ToggleMute();
-                else ToggleReducedEffects();
+                else if (i == 3) ToggleReducedEffects();
+                else ToggleMouseSteering();
             }
             GUI.Label(new Rect(card.x + 38f, card.yMax - 38f, card.width - 76f, 20f),
-                "REDUCED EFFECTS TURNS OFF SCREEN SHAKE, WEATHER AND BRIGHT FLASHES", hud.Note);
+                settingsFocus == 4 ? "ON: WASD FOLLOWS THE POINTER    OFF: WASD FOLLOWS THE SCREEN"
+                    : "REDUCED EFFECTS TURNS OFF SCREEN SHAKE, WEATHER AND BRIGHT FLASHES", hud.Note);
         }
 
         // ----- Map select: one arena at a time, with its threats plotted on it -----
@@ -403,9 +424,8 @@ namespace TactiPulse
         private void HandleMapKeys(out bool confirm, out bool back)
         {
             confirm = back = false;
-            var e = Event.current;
-            if (e.type != EventType.KeyDown) return;
-            switch (e.keyCode)
+            if (!MenuKey(out var key)) return;
+            switch (key)
             {
                 case KeyCode.LeftArrow: FocusMap(Wrap(mapFocus - 1)); break;
                 case KeyCode.RightArrow: FocusMap(Wrap(mapFocus + 1)); break;
@@ -414,7 +434,7 @@ namespace TactiPulse
                 case KeyCode.Escape: back = true; break;
                 default: return;
             }
-            e.Use();
+            UseMenuKey();
         }
     }
 }

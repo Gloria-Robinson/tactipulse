@@ -45,6 +45,18 @@ namespace TactiPulse.Core
         }
 
         /// <summary>
+        /// Where a run stands on a board that may not include it yet, such as the online top ten
+        /// while it refreshes. Ties go to the run that was there first.
+        /// </summary>
+        internal static int Standing(List<LeaderboardEntry> entries, string runId, int score, out int pointsToNextRank)
+        {
+            var index = entries.FindIndex(entry => entry.Id == runId);
+            if (index < 0) index = entries.FindAll(entry => entry.Score >= score).Count;
+            pointsToNextRank = index == 0 ? 0 : Mathf.Max(1, entries[index - 1].Score - score + 1);
+            return index + 1;
+        }
+
+        /// <summary>
         /// Insert a run. Returns its 1-based rank in the full ordering (may exceed MaxEntries) and the
         /// points needed to pass the run ranked directly above it (0 when first).
         /// </summary>

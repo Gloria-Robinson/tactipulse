@@ -45,5 +45,24 @@ namespace TactiPulse
         internal void ForceExtractionForTests() => missionComplete = true;
 
         internal void ForceEnergyDepletedForTests() => health = 0f;
+
+        internal int LoadedRounds => ammo.Loaded;
+        internal int SpareRounds => ammo.Reserve;
+        internal bool IsReloading => ammo.Reloading;
+        internal bool IsCelebrating => Celebrating;
+        internal RoutePlan Route => route;
+        internal RunStats Stats => stats;
+
+        internal void SkipCelebrationForTests() => celebrationTimer = 0f;
+
+        internal void HurtForTests(float amount) => TakeDamage(amount, true);
+
+        internal Vector2 ScreenPointForTests(Vector3 point) => arenaCamera.WorldToScreenPoint(point);
+
+        internal void PlacePlayerForTests(Vector3 position) => player.position = position;
+
+        internal bool LaserDisabled(int index) => gates[index].Disabled;
+
+        internal int HostilesLeft => ActiveEnemyCount;
     }
 }

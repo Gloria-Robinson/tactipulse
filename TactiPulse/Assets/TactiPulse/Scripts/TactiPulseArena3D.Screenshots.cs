@@ -53,6 +53,7 @@ namespace TactiPulse
             // 4. Arena 3 live, every obstacle type at once.
             yield return LiveThenExtract(3.5f, folder, "05-arena3-live");
 
+            celebrationTimer = 0f;
             // 5. Results card after the run is recorded.
             yield return Capture(folder, "06-results", 1.5f);
             Debug.Log($"[TactiPulse] Screenshots written to {folder}");

@@ -23,7 +23,7 @@ Every arena alternates between two clear states:
 
 ### 1. Preview
 
-For approximately three seconds, the arena becomes a holographic tactical display. The player can inspect:
+For about five seconds, the arena becomes a holographic tactical display. The player can inspect:
 
 - the core location;
 - the available routes and cover;
@@ -31,7 +31,7 @@ For approximately three seconds, the arena becomes a holographic tactical displa
 - projectile emitters and predicted attack paths;
 - optional high-risk pickups or shortcuts.
 
-The player cannot simply follow permanent arrows. They must read the arena, choose a plan, and remember the useful information before it disappears.
+The player can draw a route to the exit, but it fades once the arena goes live. They must read the arena, choose a plan, and remember the useful information before it disappears.
 
 ### 2. Execute
 
@@ -58,15 +58,36 @@ The booth operator can reset the experience immediately for the next visitor. Th
 
 ## Current playable controls
 
-- **Move:** `WASD` or arrow keys
-- **Aim:** mouse
-- **Fire:** left mouse button, `Space`, or `F`
-- **Parry cyan shots (Arena 2+):** `Q` or right mouse button
+| Action | Keyboard and mouse | Controller |
+|---|---|---|
+| Draw a route (Preview) | Drag the mouse from your operative to the exit | Left stick, `B` clears it |
+| Move | Hold the right mouse button or `W` to run to the pointer, `S` backs away, `A` `D` sidestep. Arrow keys follow the screen. | Left stick or D-pad |
+| Aim | Mouse | Right stick |
+| Fire | Left mouse button, `Space` or `F` | `RT` |
+| Reload | `R` (automatic when the magazine is empty) | `X` |
+| Dash | `Shift` | `A` |
+| Turn a laser off | Hold `E` at its switch | Hold `Y` |
+| Parry cyan shots (Arena 2+) | `Q` | `B` |
+| Victory pose | `1` `2` `3` | `X` `Y` `B` |
+
 - **After a run:** `R` retries with the same nickname, `Enter` hands over to the next player
 - **Menus:** arrow keys and `Enter`, or the mouse; `Esc` goes back. Home has How to Play and Settings.
 - **Name screen:** type a nickname, `Up`/`Down` changes difficulty (Recruit, Operative, Elite), `Tab` switches to the country search (optional, remembered for the booth), `Enter` starts
+- **Mouse steering** can be turned off in Settings. `WASD` then follows the screen and the right mouse button parries.
 - **Settings:** music volume, sound effects volume, mute and reduced effects (no shake or weather, softer flashes). All are remembered. `M` and `V` toggle mute and reduced effects at any time; hold `Ctrl` on the name screen.
 - **Booth operator:** `F10` returns to the home screen at any time, `Shift+F12` clears the leaderboard
+
+### Things to use in an arena
+
+- **Route:** a drawn route that reaches the exit pays up to 300 points, depending on how much of it you walk. It fades after the preview.
+- **Ammo:** 12 rounds per magazine, 24 spare at the start of each arena. Crates add 18 and come back after 9 seconds, so nobody gets stuck.
+- **Health packs** restore 35 energy and stay on the floor while energy is full.
+- **Bonus chips** are worth 250 points and always lie near a patrol.
+- **Barrels** explode when any shot hits them, including hostile ones. They hurt everyone nearby and set off other barrels.
+- **Dash** passes through shots, lasers and mines. It recharges in 1.2 seconds.
+- **Combo:** kills, parries, hits, switches and close calls within 5 seconds of each other. Taking a hit ends it.
+
+Values live in `Scripts/Core/TactiPulseInteractions.cs` and `TactiPulseScoring.cs`, positions in `TactiPulseMaps.cs`.
 
 Difficulty is a multiplier profile over the authored arenas (`Scripts/Core/TactiPulseDifficulty.cs`): preview length, time limit, enemy fire rate, shot speed, damage taken and a score multiplier (Recruit x0.75, Operative x1, Elite x1.5). Every profile keeps the worst-case run under three minutes. Leaderboard rows show country and difficulty.
 
@@ -79,6 +100,10 @@ Nine original arenas: Stone Town, Kariakoo Market, Baobab Ruins, Kilimanjaro Cam
 - Invisible boxes with the `TactiPulse/Occluder` shader hide characters that walk behind cover.
 
 The project uses the **Gamma** colour space (Project Settings > Player > Other Settings). The HUD and menus are drawn with IMGUI, which Unity shows washed out in Linear projects on some platforms, including the Mac editor. Please don't switch it back.
+
+### Characters
+
+The operative and hostiles are original 3D models made for this project, rendered from the game camera into `Resources/Art/Characters/*_Sheet.png`: 16 directions, with running legs, aim, fire, reload and falling. `TactiPulseCharacter` plays them. Legs and upper body are separate layers, so a character can run one way and aim another. Keep **Max Size** at 4096 for both sheets.
 
 ### Shared leaderboard (optional)
 

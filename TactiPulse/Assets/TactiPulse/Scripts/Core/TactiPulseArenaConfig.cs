@@ -12,6 +12,7 @@ namespace TactiPulse.Core
         internal const float HazardEnergyPerSecond = 18f;
         internal const float HostileProjectileDamage = 5f;
         internal const float PlayerShotCooldown = 0.18f;
+        internal const float HostileHitRadiusSquared = 0.36f;      // Measured on the floor, about body width.
 
         internal static readonly Vector3 PlayerSpawn = new(-5.55f, 0f, -2.55f);
         internal static readonly Vector3 ExtractionPosition = new(7.0f, 0f, 3.65f);

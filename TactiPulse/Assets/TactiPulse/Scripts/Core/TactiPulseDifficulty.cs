@@ -24,7 +24,7 @@ namespace TactiPulse.Core
             new()
             {
                 Level = Difficulty.Recruit, Label = "RECRUIT", Blurb = "LONGER PREVIEW // SLOWER FIRE // LESS DAMAGE",
-                PreviewScale = 1.4f, ExecuteScale = 1.1f, FireIntervalScale = 1.35f,
+                PreviewScale = 1.4f, ExecuteScale = 1.05f, FireIntervalScale = 1.35f,
                 ProjectileSpeedScale = 0.85f, DamageScale = 0.6f, ScoreMultiplier = 0.75f
             },
             new()

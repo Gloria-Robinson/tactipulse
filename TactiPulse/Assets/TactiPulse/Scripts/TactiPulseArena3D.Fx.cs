@@ -13,6 +13,7 @@ namespace TactiPulse
     {
         private const string MutedKey = "TactiPulse.Settings.Muted";
         private const string ReducedFxKey = "TactiPulse.Settings.ReducedEffects";
+        private const string MouseSteeringKey = "TactiPulse.Settings.MouseSteering";
         private const string MusicVolumeKey = "TactiPulse.Settings.MusicVolume";
         private const string SoundVolumeKey = "TactiPulse.Settings.SoundVolume";
         private const float LowEnergyThreshold = 30f;
@@ -41,6 +42,7 @@ namespace TactiPulse
             music.Muted = audio.Muted;
             music.Volume = PlayerPrefs.GetFloat(MusicVolumeKey, 0.7f);
             reducedEffects = PlayerPrefs.GetInt(ReducedFxKey, 0) == 1;
+            mouseSteering = PlayerPrefs.GetInt(MouseSteeringKey, 1) == 1;
         }
 
         private float FlashScale => reducedEffects ? 0.35f : 1f;
@@ -109,6 +111,13 @@ namespace TactiPulse
             audio.Play(Sfx.Click);
         }
 
+        private void ToggleMouseSteering()
+        {
+            mouseSteering = !mouseSteering;
+            PlayerPrefs.SetInt(MouseSteeringKey, mouseSteering ? 1 : 0);
+            audio.Play(Sfx.Click);
+        }
+
         private void SetMusicVolume(float value)
         {
             music.Volume = Mathf.Clamp01(value);
@@ -135,14 +144,24 @@ namespace TactiPulse
             SpawnCombatFx(Map.Extraction, Lime, 0.6f, 7f);
             SpawnAirBurst(Map.Extraction + Vector3.up * 0.4f, Lime, 0.4f, 5f);
             lastPreviewSecond = -1;
+            Cheer(0.9f);
+            stats.RouteBonus += route.Bonus;
+            if (route.Bonus > 0) Callout($"ROUTE {route.Progress * 100f:0}%  +{route.Bonus}", TactiPulseTheme.Signal);
         }
 
         private void OnRunEnded()
         {
             audio.Play(runClock.Outcome == RunOutcome.Extracted ? Sfx.RunComplete : Sfx.RunFailed);
-            StartTransition();
-            if (runClock.Outcome == RunOutcome.Extracted) coreFlashTimer = 1f;
-            else AddTrauma(0.6f);
+            if (runClock.Outcome == RunOutcome.Extracted) StartTransition();
+            runEndedAt = elapsed;
+            if (runClock.Outcome != RunOutcome.Extracted)
+            {
+                playerCharacter.Fall(player.forward);
+                AddTrauma(0.6f);
+                return;
+            }
+            coreFlashTimer = 1f;
+            StartCelebration();
         }
 
         private void DrawScreenFx(float width, float height)

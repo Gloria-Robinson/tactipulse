@@ -3,7 +3,6 @@ using TactiPulse.Combat;
 using TactiPulse.Core;
 using TactiPulse.Presentation;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace TactiPulse
 {
@@ -37,6 +36,7 @@ namespace TactiPulse
             public LaserGateSpec Spec;
             public LineRenderer Beam;
             public bool On;
+            public bool Disabled;           // Turned off at its switch for the rest of the arena.
         }
 
         private sealed class Turret
@@ -109,13 +109,14 @@ namespace TactiPulse
             // Each map buries its mines somewhere else, so every map has to be memorised.
             for (var i = 0; i < Stage.Mines.Length; i++) BuildMine(Map.Mines[i]);
             foreach (var spec in Stage.SlidingCover) BuildSlidingCover(Map.Place(spec));
+            BuildInteractions();
+            ClearCharacterFx();
             runClock.Restart(Stage.PreviewSeconds * profile.PreviewScale, Stage.ExecuteSeconds * profile.ExecuteScale);
             if (index > 0) StartTransition();
         }
 
         private void BuildEnemies(EnemySpec[] specs)
         {
-            var hostileTexture = Resources.Load<Texture2D>("Art/Characters/Hostile_Angled");
             for (var i = 0; i < specs.Length; i++)
             {
                 var spec = specs[i];
@@ -123,13 +124,12 @@ namespace TactiPulse
                 var root = new GameObject($"Hostile Soldier {i + 1}");
                 root.transform.SetParent(stageRoot, false);
                 root.transform.position = patrol[0];
-                var visual = CreateCharacterSprite(root.transform, $"Hostile Combat Render {i + 1}",
-                    hostileTexture, 520f, 0.62f + i * 0.012f);
+                var character = new TactiPulseCharacter(root.transform, "Hostile_Sheet", HostileScale);
                 var enemy = new Enemy
                 {
                     Root = root.transform,
                     Renderers = root.GetComponentsInChildren<Renderer>(true),
-                    Visual = visual,
+                    Character = character,
                     Anchor = patrol[0],
                     PatrolPoints = patrol,
                     PatrolIndex = 1,
@@ -224,16 +224,17 @@ namespace TactiPulse
             foreach (var gate in gates)
             {
                 var local = Mathf.Repeat(t + gate.Spec.Phase, gate.Spec.Period);
-                gate.On = executing && local < gate.Spec.OnSeconds;
+                gate.On = executing && !gate.Disabled && local < gate.Spec.OnSeconds;
                 var warning = executing && !gate.On && local > gate.Spec.Period - 0.5f;
-                var color = !executing ? Mint.WithAlpha(0.8f)
+                var color = gate.Disabled ? Color.clear
+                    : !executing ? Mint.WithAlpha(0.8f)
                     : gate.On ? Red.WithAlpha(0.95f)
                     : warning ? Red.WithAlpha(0.3f + Mathf.PingPong(elapsed * 8f, 0.3f))
                     : Red.WithAlpha(0.08f);
                 gate.Beam.startColor = color;
                 gate.Beam.endColor = color;
                 gate.Beam.widthMultiplier = gate.On ? 0.11f : 0.04f;
-                if (gate.On && DistanceToSegment(player.position, gate.Spec.From, gate.Spec.To) < LaserHalfWidth)
+                if (gate.On && !Dashing && DistanceToSegment(player.position, gate.Spec.From, gate.Spec.To) < LaserHalfWidth)
                 {
                     TakeDamage(LaserDrainPerSecond * Time.deltaTime, false);
                     impactTimer = Mathf.Max(impactTimer, 0.08f);
@@ -244,7 +245,7 @@ namespace TactiPulse
             {
                 // Mines are only visible in Preview: memorise them.
                 mine.Root.gameObject.SetActive(mine.Armed && phase != RunPhase.Execute);
-                if (!executing || !mine.Armed) continue;
+                if (!executing || !mine.Armed || Dashing) continue;      // A dash clears mines without touching them.
                 var offset = player.position - mine.Root.position;
                 offset.y = 0f;
                 if (offset.sqrMagnitude > MineTriggerRadius * MineTriggerRadius) continue;
@@ -302,25 +303,18 @@ namespace TactiPulse
                 if (offset.sqrMagnitude > 0.5f) continue;
                 hitMarkerTimer = 0.24f;
                 audio.Play(turret.Health <= 1 ? Sfx.Kill : Sfx.HitMarker);
-                if (--turret.Health <= 0)
-                {
-                    turret.Alive = false;
-                    stats.TurretsDisabled++;
-                    stats.RegisterStreakAction();
-                    SpawnAirBurst(turret.Root.position + Vector3.up * 0.4f, Red, 0.25f, 3f);
-                    turret.Root.gameObject.SetActive(false);
-                }
+                if (--turret.Health <= 0) DisableTurret(turret);
+                else Combo(false);
                 return true;
             }
             return false;
         }
 
-        /// <summary>Q or right mouse reflects nearby cyan shots back as friendly fire.</summary>
-        private void TryParry(Keyboard keyboard, Mouse mouse)
+        /// <summary>Parry reflects nearby cyan shots back as friendly fire.</summary>
+        private void TryParry()
         {
             if (Stage.ParryEveryNthShot <= 0 || parryCooldown > 0f) return;
-            var pressed = keyboard.qKey.wasPressedThisFrame || (mouse != null && mouse.rightButton.wasPressedThisFrame);
-            if (!pressed) return;
+            if (!parryPressed) return;
             parryCooldown = ParryCooldown;
             foreach (var pulse in pulses)
             {
@@ -335,8 +329,9 @@ namespace TactiPulse
                 pulse.Life = 1.35f;
                 pulse.Root.rotation = Quaternion.LookRotation(back, Vector3.up);
                 stats.PerfectParries++;
-                stats.RegisterStreakAction();
+                Combo(true);
                 parryFlashTimer = 0.35f;
+                Callout("PERFECT PARRY", Cyan);
                 audio.Play(Sfx.Parry);
                 SpawnAirBurst(pulse.Root.position, Cyan, 0.3f, 4f);
             }

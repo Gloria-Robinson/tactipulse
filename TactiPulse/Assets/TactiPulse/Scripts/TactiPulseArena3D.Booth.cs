@@ -17,6 +17,7 @@ namespace TactiPulse
     public sealed partial class TactiPulseArena3D
     {
         private const int NicknameMaxLength = 12;
+        private const float RetryDelay = 0.6f;
 
         private const string CountryKey = "TactiPulse.Settings.Country";
         private const int CountrySuggestions = 4;
@@ -71,6 +72,8 @@ namespace TactiPulse
             arenaDamaged = true;
             if (!discreteHit) return;
             stats.HitsTaken++;
+            playerCharacter.Flinch();
+            Sparks(player.position + Vector3.up, Hex("FF7A5C"), 6);
             stats.BreakStreak();
         }
 
@@ -109,22 +112,30 @@ namespace TactiPulse
         private void UpdateBoothInput()
         {
             var keyboard = Keyboard.current;
-            if (keyboard == null) return;
-            if (keyboard.f10Key.wasPressedThisFrame) NextPlayer();
-            if (keyboard.f12Key.wasPressedThisFrame && keyboard.shiftKey.isPressed)
+            var pad = Gamepad.current;
+            if (keyboard != null && keyboard.f10Key.wasPressedThisFrame) NextPlayer();
+            if (keyboard != null && keyboard.f12Key.wasPressedThisFrame && keyboard.shiftKey.isPressed)
             {
                 TactiPulseLeaderboard.Clear();
                 leaderboard.Clear();
             }
             if (!runRecorded) return;
-            if (keyboard.rKey.wasPressedThisFrame)
+            if (Celebrating)
+            {
+                UpdateCelebrationInput(keyboard, pad);
+                return;
+            }
+            // R also reloads, so a press left over from the fight must not restart the run.
+            if (elapsed - runEndedAt < RetryDelay) return;
+            if (keyboard != null && keyboard.rKey.wasPressedThisFrame || pad != null && pad.buttonNorth.wasPressedThisFrame)
             {
                 retryNickname = nickname;
                 retryDifficulty = profile.Level;
                 retryCountry = countryCode;
                 SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
             }
-            else if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
+            else if (keyboard != null && (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) ||
+                     pad != null && pad.startButton.wasPressedThisFrame)
                 NextPlayer();
         }
 
@@ -167,17 +178,17 @@ namespace TactiPulse
             DrawMapBackdrop(width, height, 0.62f);
 
             var e = Event.current;
-            var keyDown = e.type == EventType.KeyDown;
-            if (keyDown && e.keyCode == KeyCode.Escape)
+            var keyDown = MenuKey(out var key);
+            if (keyDown && key == KeyCode.Escape)
             {
-                e.Use();
+                UseMenuKey();
                 OpenMenu(MenuScreen.Maps);
                 return;
             }
-            if (keyDown && e.keyCode == KeyCode.Tab)
+            if (keyDown && key == KeyCode.Tab)
             {
                 welcomeFocus = 1 - welcomeFocus;
-                e.Use();
+                UseMenuKey();
             }
 
             // Layout: setup card on the left, chosen map and leaderboard on the right.
@@ -213,12 +224,12 @@ namespace TactiPulse
 
             // Difficulty.
             GUI.Label(new Rect(x, setup.y + 134f, inner, 20f), "DIFFICULTY", headingStyle);
-            if (keyDown && welcomeFocus == 0 && (e.keyCode == KeyCode.UpArrow || e.keyCode == KeyCode.DownArrow))
+            if (keyDown && welcomeFocus == 0 && (key == KeyCode.UpArrow || key == KeyCode.DownArrow))
             {
-                var step = e.keyCode == KeyCode.DownArrow ? 1 : -1;
+                var step = key == KeyCode.DownArrow ? 1 : -1;
                 profile = DifficultyProfile.All[Mathf.Clamp((int)profile.Level + step, 0, DifficultyProfile.All.Length - 1)];
                 audio.Play(Sfx.Click);
-                e.Use();
+                UseMenuKey();
             }
             var count = DifficultyProfile.All.Length;
             var optionWidth = (inner - 12f * (count - 1)) / count;
@@ -243,10 +254,10 @@ namespace TactiPulse
             if (e.type == EventType.MouseDown && searchRect.Contains(e.mousePosition)) welcomeFocus = 1;
             // Focused with nothing typed: browse the full list from the current country.
             var browsing = welcomeFocus == 1 && string.IsNullOrWhiteSpace(countryQuery);
-            if (keyDown && browsing && (e.keyCode == KeyCode.DownArrow || e.keyCode == KeyCode.UpArrow))
+            if (keyDown && browsing && (key == KeyCode.DownArrow || key == KeyCode.UpArrow))
             {
-                countryBrowseOffset += e.keyCode == KeyCode.DownArrow ? 1 : -1;
-                e.Use();
+                countryBrowseOffset += key == KeyCode.DownArrow ? 1 : -1;
+                UseMenuKey();
             }
             var matches = browsing
                 ? TactiPulseCountries.Browse(countryCode, countryBrowseOffset, CountrySuggestions)
@@ -255,12 +266,12 @@ namespace TactiPulse
             countryHighlight = Mathf.Clamp(countryHighlight, 0, Mathf.Max(0, matches.Count - 1));
             if (keyDown && welcomeFocus == 1 && matches.Count > 0)
             {
-                if (!browsing && e.keyCode == KeyCode.DownArrow) { countryHighlight = (countryHighlight + 1) % matches.Count; e.Use(); }
-                else if (!browsing && e.keyCode == KeyCode.UpArrow) { countryHighlight = (countryHighlight + matches.Count - 1) % matches.Count; e.Use(); }
-                else if (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter)
+                if (!browsing && key == KeyCode.DownArrow) { countryHighlight = (countryHighlight + 1) % matches.Count; UseMenuKey(); }
+                else if (!browsing && key == KeyCode.UpArrow) { countryHighlight = (countryHighlight + matches.Count - 1) % matches.Count; UseMenuKey(); }
+                else if (key == KeyCode.Return || key == KeyCode.KeypadEnter)
                 {
                     SelectCountry(matches[countryHighlight]);
-                    e.Use();
+                    UseMenuKey();
                     return;
                 }
             }
@@ -312,16 +323,17 @@ namespace TactiPulse
             DrawLeaderboard(new Rect(side.x, banner.yMax + 16f, side.width, side.height - banner.height - 16f), -1);
 
             GUI.Label(new Rect(left, setup.yMax + 16f, TactiPulseUiScale.MenuLayoutWidth, 20f),
-                "ENTER  START      TAB  NAME / COUNTRY      UP / DOWN  DIFFICULTY      ESC  MAPS", captionStyle);
+                usingPad ? "STICK  CHANGE LETTERS      Y  RANDOM NAME      LB / RB  DIFFICULTY      A  START      B  MAPS"
+                    : "ENTER  START      TAB  NAME / COUNTRY      UP / DOWN  DIFFICULTY      ESC  MAPS", captionStyle);
 
-            var submit = startClicked || keyDown && (e.keyCode == KeyCode.Return || e.keyCode == KeyCode.KeypadEnter);
+            var submit = startClicked || keyDown && (key == KeyCode.Return || key == KeyCode.KeypadEnter);
             if (!submit || !ready || !MenuReady) return;
             nickname = nickname.Trim();
             onWelcome = false;
             GUI.FocusControl(null);
             LoadStage(0);       // Re-time the first arena for the chosen difficulty.
             StartTransition();
-            if (e.type != EventType.Used) e.Use();
+            if (keyDown) UseMenuKey();
         }
 
         private void SelectCountry(Country country)
@@ -347,8 +359,8 @@ namespace TactiPulse
                 _ => "TIME EXPIRED"
             };
             var cx = width * 0.5f;
-            var card = new Rect(cx - 560f, 60f, 640f, 560f);
-            var board = new Rect(card.xMax + 24f, 60f, 456f, 560f);
+            var card = new Rect(cx - 560f, 56f, 640f, 608f);
+            var board = new Rect(card.xMax + 24f, 56f, 456f, 608f);
             DrawCard(card, extracted ? Lime : Red);
             var x = card.x + 32f;
             var inner = card.width - 64f;
@@ -378,7 +390,10 @@ namespace TactiPulse
                     $"+{stats.HostilesEliminated * TactiPulseScoreRules.HostileEliminated + stats.TurretsDisabled * TactiPulseScoreRules.TurretDisabled:N0}"),
                 ("PERFECT PARRIES", $"{stats.PerfectParries}", $"+{stats.PerfectParries * TactiPulseScoreRules.PerfectParry:N0}"),
                 ("NO-DAMAGE ARENAS", $"{stats.NoDamageArenas}", $"+{stats.NoDamageArenas * TactiPulseScoreRules.NoDamageArena:N0}"),
-                ("BEST STREAK", $"x{stats.BestStreak}", $"+{stats.StreakBonus:N0}"),
+                ("BEST COMBO", $"x{stats.BestStreak}", $"+{stats.StreakBonus:N0}"),
+                ("ROUTES FOLLOWED", "", $"+{stats.RouteBonus:N0}"),
+                ("CHIPS / LASERS / DODGES", $"{stats.IntelCollected} / {stats.LasersDisabled} / {stats.CloseCalls}",
+                    $"+{stats.IntelCollected * TactiPulseScoreRules.IntelChip + stats.LasersDisabled * TactiPulseScoreRules.LaserDisabled + Mathf.Min(stats.CloseCalls, TactiPulseScoreRules.CloseCallCap) * TactiPulseScoreRules.CloseCall:N0}"),
                 ("ENERGY LOST  //  HITS", $"{stats.EnergyLost:0}  //  {stats.HitsTaken}",
                     $"-{Mathf.RoundToInt(stats.EnergyLost * TactiPulseScoreRules.PenaltyPerEnergyLost):N0}")
             };
@@ -387,17 +402,23 @@ namespace TactiPulse
             var right = new GUIStyle(rowStyle) { alignment = TextAnchor.MiddleRight };
             for (var i = 0; i < lines.Length; i++)
             {
-                var row = new Rect(x, card.y + 262f + i * 30f, inner, 28f);
+                var row = new Rect(x, card.y + 258f + i * 29f, inner, 27f);
                 if (i % 2 == 0) DrawRect(row, TactiPulseTheme.Bone.WithAlpha(0.05f));
                 GUI.Label(new Rect(row.x + 10f, row.y, 260f, row.height), lines[i].label, left);
                 GUI.Label(new Rect(row.x + 260f, row.y, 140f, row.height), lines[i].value, mid);
                 GUI.Label(new Rect(row.xMax - 130f, row.y, 120f, row.height), lines[i].points, right);
             }
 
-            var rankText = finalRank <= 1 ? "RANK #1  //  TOP OF THE BOARD"
-                : $"RANK #{finalRank}  //  {pointsToNextRank:N0} PTS TO PASS #{finalRank - 1}";
+            // Same list as the board beside it: online when connected, otherwise this computer's.
+            var rank = finalRank;
+            var toNext = pointsToNextRank;
+            if (online.HasBoard) rank = TactiPulseLeaderboard.Standing(online.Entries, lastRunId, finalScore, out toNext);
+            var rankText = rank <= 1 ? "RANK #1  //  TOP OF THE BOARD"
+                : rank > TactiPulseLeaderboard.MaxEntries ? $"{toNext:N0} PTS TO REACH THE TOP {TactiPulseLeaderboard.MaxEntries}"
+                : $"RANK #{rank}  //  {toNext:N0} PTS TO PASS #{rank - 1}";
             GUI.Label(new Rect(x, card.yMax - 82f, inner, 22f), rankText, headingStyle);
-            GUI.Label(new Rect(x, card.yMax - 50f, inner, 22f), "R  RETRY SAME SETTINGS      ENTER  NEXT PLAYER",
+            GUI.Label(new Rect(x, card.yMax - 50f, inner, 22f), usingPad ? "Y  RETRY SAME SETTINGS      START  NEXT PLAYER"
+                    : "R  RETRY SAME SETTINGS      ENTER  NEXT PLAYER",
                 new GUIStyle(captionStyle) { alignment = TextAnchor.MiddleLeft });
 
             DrawLeaderboard(board, finalRank);

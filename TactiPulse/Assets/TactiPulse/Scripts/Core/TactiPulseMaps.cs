@@ -11,7 +11,7 @@ namespace TactiPulse.Core
     /// </summary>
     internal sealed class ArenaMap
     {
-        internal string Id;                 // Art file name in Resources/Art/Arenas.
+        internal string Id;                 // Art file name in Resources/Art/Maps and Resources/Art/Arenas.
         internal string Name;
         internal string Mood;
         internal MapWeather Weather;
@@ -26,6 +26,11 @@ namespace TactiPulse.Core
         internal (Vector3 Position, Vector3 Direction)[] Turrets = { };
         internal Vector3[] Mines = { };                      // Each arena uses the first N it needs.
         internal (Vector3 From, Vector3 To) Slider;
+        internal Vector3[] Consoles = { };                   // Switches that turn a laser off, by LaserGateSpec.Slot.
+        internal Vector3[] Barrels = { };
+        internal Vector3[] Ammo = { };
+        internal Vector3 Medkit;
+        internal Vector3 Intel;                              // Bonus chip, always somewhere dangerous.
 
         internal Vector3 Spawn => Side(TactiPulseArenaConfig.PlayerSpawn);
         internal Vector3 Extraction => Side(TactiPulseArenaConfig.ExtractionPosition);
@@ -81,7 +86,11 @@ namespace TactiPulse.Core
                 Gates = new[] { (P(4.5f, 1.6f), P(7.2f, 1.6f)), (P(-0.38f, -4.05f), P(-0.38f, -1.95f)) },
                 Turrets = new[] { (P(4.75f, 4f), Vector3.back), (P(-7.1f, 0.38f), Vector3.right) },
                 Mines = new[] { P(-4.11f, 0.39f), P(3.61f, 3.3f), P(1.33f, 1.93f), P(5.25f, 0.74f) },
-                Slider = (P(5.86f, -2.31f), P(5.86f, 1.85f))
+                Slider = (P(5.86f, -2.31f), P(5.86f, 1.85f)),
+                Consoles = new[] { P(4.74f, 2.42f), P(-1.67f, -3.4f) },
+                Barrels = new[] { P(-6.36f, 2.1f), P(-0.97f, 1.72f) },
+                Ammo = new[] { P(-3.58f, 2.75f), P(1.85f, 3.6f) },
+                Medkit = P(4.65f, -1.6f), Intel = P(-6.24f, 3.52f)
             },
             new()
             {
@@ -106,7 +115,11 @@ namespace TactiPulse.Core
                 Gates = new[] { (P(-5.19f, 1.37f), P(-5.19f, 4.05f)), (P(7.2f, 0.01f), P(4.24f, 0.01f)) },
                 Turrets = new[] { (P(-4.46f, 4f), Vector3.back), (P(0.41f, -4f), Vector3.forward) },
                 Mines = new[] { P(-2.23f, 3.04f), P(-0.72f, -0.19f), P(-3.9f, -1.15f), P(-6.28f, -3.17f) },
-                Slider = (P(-1.12f, -0.09f), P(-1.12f, 3.06f))
+                Slider = (P(-1.12f, -0.09f), P(-1.12f, 3.06f)),
+                Consoles = new[] { P(-5f, 0.51f), P(5.67f, 0.82f) },
+                Barrels = new[] { P(3.88f, 2.79f), P(1.86f, 3.05f) },
+                Ammo = new[] { P(0.95f, 0.31f), P(-6.32f, -1.16f) },
+                Medkit = P(-4.49f, -3.51f), Intel = P(-2.63f, -3.58f)
             },
             new()
             {
@@ -131,7 +144,11 @@ namespace TactiPulse.Core
                 Gates = new[] { (P(4.95f, 1.23f), P(7.2f, 1.23f)), (P(-7.2f, -1.09f), P(-4.17f, -1.09f)) },
                 Turrets = new[] { (P(4.57f, 4f), Vector3.back), (P(7.1f, -0.95f), Vector3.left) },
                 Mines = new[] { P(6.49f, -3.55f), P(1.75f, -2.81f), P(4.47f, -1.27f), P(3.58f, 3.16f) },
-                Slider = (P(6.03f, -3.35f), P(6.03f, 0.9f))
+                Slider = (P(6.03f, -3.35f), P(6.03f, 0.9f)),
+                Consoles = new[] { P(4.73f, 2.39f), P(-4.02f, -0.3f) },
+                Barrels = new[] { P(-6.11f, 0.69f), P(1.41f, 3.35f) },
+                Ammo = new[] { P(0.57f, -1.39f), P(1.53f, 0.9f) },
+                Medkit = P(4.97f, -3.39f), Intel = P(3.17f, -3.55f)
             },
             new()
             {
@@ -156,7 +173,11 @@ namespace TactiPulse.Core
                 Gates = new[] { (P(-4.77f, 1.31f), P(-7.2f, 1.31f)), (P(7.2f, -0.8f), P(4.05f, -0.8f)) },
                 Turrets = new[] { (P(-3.88f, 4f), Vector3.back), (P(7.1f, 0.47f), Vector3.left) },
                 Mines = new[] { P(2.3f, -1.15f), P(-5.06f, 3.17f), P(-2.05f, -3.09f), P(0.47f, -3.58f) },
-                Slider = (P(-6.25f, -2.5f), P(-6.25f, 0.17f))
+                Slider = (P(-6.25f, -2.5f), P(-6.25f, 0.17f)),
+                Consoles = new[] { P(-3.91f, 1.4f), P(4.23f, 0.02f) },
+                Barrels = new[] { P(2.54f, 3.12f), P(-1.44f, 3.56f) },
+                Ammo = new[] { P(-0.55f, -1.65f), P(-2.65f, 0.09f) },
+                Medkit = P(-3.69f, -3.56f), Intel = P(-5.51f, -3.53f)
             },
             new()
             {
@@ -181,7 +202,11 @@ namespace TactiPulse.Core
                 Gates = new[] { (P(5.64f, 1.13f), P(5.64f, 4.05f)), (P(-7.2f, -0.21f), P(-3.78f, -0.21f)) },
                 Turrets = new[] { (P(4.97f, 4f), Vector3.back), (P(7.1f, -0.43f), Vector3.left) },
                 Mines = new[] { P(3.19f, -3.44f), P(3.25f, 0.59f), P(-2.93f, -1.28f), P(-0.21f, -3.43f) },
-                Slider = (P(0.78f, -3.37f), P(4.07f, -3.37f))
+                Slider = (P(0.78f, -3.37f), P(4.07f, -3.37f)),
+                Consoles = new[] { P(4.66f, 2.62f), P(-5.51f, 0.6f) },
+                Barrels = new[] { P(6.31f, -1.53f), P(-2.12f, 3.14f) },
+                Ammo = new[] { P(-1.7f, 0.93f), P(2.41f, 3.43f) },
+                Medkit = P(6.27f, -3.57f), Intel = P(5.17f, -2.69f)
             },
             new()
             {
@@ -205,7 +230,11 @@ namespace TactiPulse.Core
                 Gates = new[] { (P(-5.2f, 0.76f), P(-5.2f, 4.05f)), (P(2.6f, -4.05f), P(2.6f, -1.69f)) },
                 Turrets = new[] { (P(-4.3f, 4f), Vector3.back), (P(7.1f, -0.12f), Vector3.left) },
                 Mines = new[] { P(-3.98f, 2.61f), P(-5.52f, -0.42f), P(2.23f, -0.52f), P(-2.11f, -2.22f) },
-                Slider = (P(-0.4f, -3.2f), P(-5.3f, -3.2f))
+                Slider = (P(-0.4f, -3.2f), P(-5.3f, -3.2f)),
+                Consoles = new[] { P(-4.35f, 0.71f), P(1.79f, -3.6f) },
+                Barrels = new[] { P(4f, 3.43f), P(2f, 3.27f) },
+                Ammo = new[] { P(0.5f, -0.35f), P(-2.33f, 2.53f) },
+                Medkit = P(-6.41f, -3.57f), Intel = P(6.49f, 2.77f)
             },
             new()
             {
@@ -229,7 +258,11 @@ namespace TactiPulse.Core
                 Gates = new[] { (P(4.98f, 1.74f), P(7.2f, 1.74f)), (P(-7.2f, -0.58f), P(-3.62f, -0.58f)) },
                 Turrets = new[] { (P(5.05f, 4f), Vector3.back), (P(-7.1f, 1.86f), Vector3.right) },
                 Mines = new[] { P(-3.23f, -3.57f), P(6.22f, 1.06f), P(4.28f, -3.39f), P(-2f, 3.25f) },
-                Slider = (P(-0.81f, 0.96f), P(2.2f, 0.96f))
+                Slider = (P(-0.81f, 0.96f), P(2.2f, 0.96f)),
+                Consoles = new[] { P(4.77f, 2.52f), P(-4.6f, 0.24f) },
+                Barrels = new[] { P(-6.5f, 3.03f), P(3.03f, 3.4f) },
+                Ammo = new[] { P(-4.41f, 3.01f), P(4.7f, 0.54f) },
+                Medkit = P(-1.48f, 1.75f), Intel = P(-1.6f, 0.34f)
             },
             new()
             {
@@ -253,7 +286,11 @@ namespace TactiPulse.Core
                 Gates = new[] { (P(-4.7f, 1.3f), P(-7.2f, 1.3f)), (P(7.2f, -1.06f), P(4.4f, -1.06f)) },
                 Turrets = new[] { (P(-3.63f, 4f), Vector3.back), (P(-7.1f, 0.31f), Vector3.right) },
                 Mines = new[] { P(-3.74f, 1.43f), P(-6.47f, -1.47f), P(0.47f, -3.22f), P(-1.97f, -2.24f) },
-                Slider = (P(1.36f, -0.56f), P(-2.04f, -0.56f))
+                Slider = (P(1.36f, -0.56f), P(-2.04f, -0.56f)),
+                Consoles = new[] { P(-5.48f, 0.43f), P(6.38f, -0.24f) },
+                Barrels = new[] { P(-3.37f, -3.26f), P(1.74f, 3.58f) },
+                Ammo = new[] { P(4f, 3.43f), P(-3.82f, 2.76f) },
+                Medkit = P(1.31f, 1.33f), Intel = P(-4.83f, -3.3f)
             },
             new()
             {
@@ -278,7 +315,11 @@ namespace TactiPulse.Core
                 Gates = new[] { (P(4.86f, 1.87f), P(7.2f, 1.87f)), (P(-7.2f, -0.95f), P(-3.72f, -0.95f)) },
                 Turrets = new[] { (P(3.66f, 4f), Vector3.back), (P(-7.1f, 2.89f), Vector3.right) },
                 Mines = new[] { P(6.44f, 0.82f), P(4.28f, -0.23f), P(1.54f, -3.22f), P(1.22f, 2.99f) },
-                Slider = (P(1.99f, -1.02f), P(6.26f, -1.02f))
+                Slider = (P(1.99f, -1.02f), P(6.26f, -1.02f)),
+                Consoles = new[] { P(4.11f, 2.17f), P(-2.89f, -0.72f) },
+                Barrels = new[] { P(-6.09f, 2.25f), P(-0.62f, 3.53f) },
+                Ammo = new[] { P(0.78f, -1.44f), P(5.1f, 0.76f) },
+                Medkit = P(3.47f, -3.16f), Intel = P(5.89f, -3.36f)
             }
         };
     }
