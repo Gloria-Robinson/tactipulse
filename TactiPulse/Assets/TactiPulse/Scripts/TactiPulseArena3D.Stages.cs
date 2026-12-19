@@ -3,7 +3,6 @@ using TactiPulse.Combat;
 using TactiPulse.Core;
 using TactiPulse.Presentation;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 namespace TactiPulse
 {
@@ -37,6 +36,7 @@ namespace TactiPulse
             public LaserGateSpec Spec;
             public LineRenderer Beam;
             public bool On;
+            public bool Disabled;           // Turned off at its switch for the rest of the arena.
         }
 
         private sealed class Turret
@@ -57,6 +57,7 @@ namespace TactiPulse
         private sealed class SlidingCover
         {
             public SlidingCoverSpec Spec;
+            public SpriteRenderer Renderer;
             public Transform Root;
             public int BoundsIndex;
             public float Progress;
@@ -80,7 +81,6 @@ namespace TactiPulse
         private void LoadStage(int index)
         {
             stageIndex = index;
-            if (staticCoverCount == 0) staticCoverCount = coverBounds.Count;
             if (stageRoot != null) Destroy(stageRoot.gameObject);
             stageRoot = new GameObject($"Arena {index + 1:00} {Stage.Name}").transform;
             stageRoot.SetParent(transform, false);
@@ -102,45 +102,44 @@ namespace TactiPulse
             coverBounds.RemoveRange(staticCoverCount, coverBounds.Count - staticCoverCount);
 
             missionComplete = false;
-            player.position = TactiPulseArenaConfig.PlayerSpawn;
+            player.position = ClampUnitToFloor(Map.Spawn);
             BuildEnemies(Stage.Enemies);
-            foreach (var spec in Stage.Hazards) BuildHazard(spec);
-            foreach (var spec in Stage.Gates) BuildGate(spec);
-            foreach (var spec in Stage.Turrets) BuildTurret(spec);
-            foreach (var position in Stage.Mines) BuildMine(position);
-            foreach (var spec in Stage.SlidingCover) BuildSlidingCover(spec);
+            foreach (var spec in Stage.Hazards) BuildHazard(Map.Place(spec));
+            foreach (var spec in Stage.Gates) BuildGate(Map.Place(spec));
+            foreach (var spec in Stage.Turrets) BuildTurret(Map.Place(spec));
+            // Each map buries its mines somewhere else, so every map has to be memorised.
+            for (var i = 0; i < Stage.Mines.Length; i++) BuildMine(Map.Mines[i]);
+            foreach (var spec in Stage.SlidingCover) BuildSlidingCover(Map.Place(spec));
+            BuildInteractions();
+            ClearCharacterFx();
             runClock.Restart(Stage.PreviewSeconds * profile.PreviewScale, Stage.ExecuteSeconds * profile.ExecuteScale);
             if (index > 0) StartTransition();
         }
 
         private void BuildEnemies(EnemySpec[] specs)
         {
-            var modelResource = "Characters/Superhero_Male_FullBody";
             for (var i = 0; i < specs.Length; i++)
             {
                 var spec = specs[i];
+                var patrol = Map.Patrols[spec.Slot];
                 var root = new GameObject($"Hostile Soldier {i + 1}");
                 root.transform.SetParent(stageRoot, false);
-                root.transform.position = spec.Patrol[0];
-                // Alternate the included CC0 male/female humanoid base models
-                // so the hostile squad is visually distinguishable.
-                var resource = i % 2 == 0 ? modelResource : "Characters/Superhero_Female_FullBody";
-                var visual = CreateCharacterModel(root.transform, $"Hostile Human Model {i + 1}",
-                    resource, enemyMaterial, new Vector3(0.72f, 1.68f + i * 0.025f, 0.72f));
+                root.transform.position = ClampUnitToFloor(patrol[0]);
+                var character = new TactiPulseCharacter(root.transform, "Hostile_Sheet", HostileScale);
                 var enemy = new Enemy
                 {
                     Root = root.transform,
                     Renderers = root.GetComponentsInChildren<Renderer>(true),
-                    Visual = visual,
-                    Anchor = spec.Patrol[0],
-                    PatrolPoints = spec.Patrol,
+                    Character = character,
+                    Anchor = patrol[0],
+                    PatrolPoints = patrol,
                     PatrolIndex = 1,
                     MoveSpeed = spec.MoveSpeed,
                     FireTimer = 1.2f + i * 0.55f
                 };
                 enemy.TargetLine = CreateTargetLine($"Hostile {i + 1} Targeting Beam");
                 enemy.TargetLine.enabled = false;
-                enemy.PatrolPreview = CreatePatrolPreview($"Hostile {i + 1} Patrol Preview", spec.Patrol);
+                enemy.PatrolPreview = CreatePatrolPreview($"Hostile {i + 1} Patrol Preview", patrol);
                 enemies.Add(enemy);
             }
         }
@@ -167,8 +166,8 @@ namespace TactiPulse
             beam.widthMultiplier = 0.09f;
             beam.SetPosition(0, spec.From + Vector3.up * 0.3f);
             beam.SetPosition(1, spec.To + Vector3.up * 0.3f);
-            CreateBox("Laser Emitter", spec.From + Vector3.up * 0.2f, Vector3.one * 0.3f, redMaterial).transform.SetParent(stageRoot, true);
-            CreateBox("Laser Emitter", spec.To + Vector3.up * 0.2f, Vector3.one * 0.3f, redMaterial).transform.SetParent(stageRoot, true);
+            CreateProp("Laser Post", "LaserPost", spec.From).sortingOrder = DepthOrder(spec.From);
+            CreateProp("Laser Post", "LaserPost", spec.To).sortingOrder = DepthOrder(spec.To);
             AddSolid(spec.From, new Vector3(0.36f, 0f, 0.36f));
             AddSolid(spec.To, new Vector3(0.36f, 0f, 0.36f));
             gates.Add(new LaserGate { Spec = spec, Beam = beam });
@@ -176,28 +175,24 @@ namespace TactiPulse
 
         private void BuildTurret(TurretSpec spec)
         {
-            var body = CreateBox("Wall Turret", spec.Position + Vector3.up * 0.3f, new Vector3(0.55f, 0.6f, 0.55f), enemyMaterial);
-            body.transform.SetParent(stageRoot, true);
-            body.transform.rotation = Quaternion.LookRotation(spec.Direction, Vector3.up);
-            CreatePrimitive(PrimitiveType.Cube, "Turret Barrel", body.transform, new Vector3(0f, 0.1f, 0.6f),
-                new Vector3(0.25f, 0.25f, 0.7f), redMaterial);
+            // Eight pictures, one for each 45 degrees the turret can face.
+            var facing = Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(spec.Direction.x, spec.Direction.z) * Mathf.Rad2Deg, 360f) / 45f) % 8;
+            var body = CreateProp("Wall Turret", "Turret" + facing, spec.Position);
+            body.sortingOrder = DepthOrder(spec.Position);
             AddSolid(spec.Position, new Vector3(0.6f, 0f, 0.6f));
-            turrets.Add(new Turret { Spec = spec, Root = body.transform, Timer = spec.Interval });
+            turrets.Add(new Turret { Spec = spec, Root = body.transform.parent, Timer = spec.Interval });
         }
 
         private void BuildMine(Vector3 position)
         {
-            var mine = CreatePrimitive(PrimitiveType.Cylinder, "Proximity Mine", stageRoot,
-                position + Vector3.up * 0.05f, new Vector3(0.42f, 0.02f, 0.42f), redMaterial);
-            mines.Add(new Mine { Root = mine.transform });
+            mines.Add(new Mine { Root = CreateProp("Proximity Mine", "Mine", position).transform.parent });
         }
 
         private void BuildSlidingCover(SlidingCoverSpec spec)
         {
-            var block = CreateBox("Sliding Cover", spec.From + Vector3.up * spec.Size.y * 0.5f, spec.Size, coverMaterial);
-            block.transform.SetParent(stageRoot, true);
+            var block = CreateProp("Sliding Cover", "Barrier", spec.From);
             coverBounds.Add(new Bounds(new Vector3(spec.From.x, 0.5f, spec.From.z), new Vector3(spec.Size.x, 2.4f, spec.Size.z)));
-            slidingCover.Add(new SlidingCover { Spec = spec, Root = block.transform, BoundsIndex = coverBounds.Count - 1 });
+            slidingCover.Add(new SlidingCover { Spec = spec, Root = block.transform.parent, Renderer = block, BoundsIndex = coverBounds.Count - 1 });
         }
 
         /// <summary>Runs every frame; threats only hurt during Execute.</summary>
@@ -226,16 +221,17 @@ namespace TactiPulse
             foreach (var gate in gates)
             {
                 var local = Mathf.Repeat(t + gate.Spec.Phase, gate.Spec.Period);
-                gate.On = executing && local < gate.Spec.OnSeconds;
+                gate.On = executing && !gate.Disabled && local < gate.Spec.OnSeconds;
                 var warning = executing && !gate.On && local > gate.Spec.Period - 0.5f;
-                var color = !executing ? Mint.WithAlpha(0.8f)
+                var color = gate.Disabled ? Color.clear
+                    : !executing ? Mint.WithAlpha(0.8f)
                     : gate.On ? Red.WithAlpha(0.95f)
                     : warning ? Red.WithAlpha(0.3f + Mathf.PingPong(elapsed * 8f, 0.3f))
                     : Red.WithAlpha(0.08f);
                 gate.Beam.startColor = color;
                 gate.Beam.endColor = color;
                 gate.Beam.widthMultiplier = gate.On ? 0.11f : 0.04f;
-                if (gate.On && DistanceToSegment(player.position, gate.Spec.From, gate.Spec.To) < LaserHalfWidth)
+                if (gate.On && !Dashing && DistanceToSegment(player.position, gate.Spec.From, gate.Spec.To) < LaserHalfWidth)
                 {
                     TakeDamage(LaserDrainPerSecond * Time.deltaTime, false);
                     impactTimer = Mathf.Max(impactTimer, 0.08f);
@@ -246,7 +242,7 @@ namespace TactiPulse
             {
                 // Mines are only visible in Preview: memorise them.
                 mine.Root.gameObject.SetActive(mine.Armed && phase != RunPhase.Execute);
-                if (!executing || !mine.Armed) continue;
+                if (!executing || !mine.Armed || Dashing) continue;      // A dash clears mines without touching them.
                 var offset = player.position - mine.Root.position;
                 offset.y = 0f;
                 if (offset.sqrMagnitude > MineTriggerRadius * MineTriggerRadius) continue;
@@ -276,7 +272,8 @@ namespace TactiPulse
                         slider.Progress = nextProgress;
                 }
                 var center = Vector3.Lerp(spec.From, spec.To, slider.Progress);
-                slider.Root.position = center + Vector3.up * spec.Size.y * 0.5f;
+                slider.Root.position = center;
+                slider.Renderer.sortingOrder = DepthOrder(center);
                 coverBounds[slider.BoundsIndex] = new Bounds(new Vector3(center.x, 0.5f, center.z),
                     new Vector3(spec.Size.x, 2.4f, spec.Size.z));
             }
@@ -288,7 +285,7 @@ namespace TactiPulse
                 turret.Timer -= Time.deltaTime;
                 if (turret.Timer > 0f) continue;
                 turret.Timer = turret.Spec.Interval * profile.FireIntervalScale;
-                SpawnPulse(turret.Root.position + Vector3.up * 0.4f + turret.Spec.Direction * 0.7f,
+                SpawnPulse(turret.Root.position + Vector3.up * 0.7f + turret.Spec.Direction * 0.7f,
                     turret.Spec.Direction, false, false, TurretShotSpeed * profile.ProjectileSpeedScale);
             }
         }
@@ -304,25 +301,18 @@ namespace TactiPulse
                 if (offset.sqrMagnitude > 0.5f) continue;
                 hitMarkerTimer = 0.24f;
                 audio.Play(turret.Health <= 1 ? Sfx.Kill : Sfx.HitMarker);
-                if (--turret.Health <= 0)
-                {
-                    turret.Alive = false;
-                    stats.TurretsDisabled++;
-                    stats.RegisterStreakAction();
-                    SpawnAirBurst(turret.Root.position + Vector3.up * 0.4f, Red, 0.25f, 3f);
-                    turret.Root.gameObject.SetActive(false);
-                }
+                if (--turret.Health <= 0) DisableTurret(turret);
+                else Combo(false);
                 return true;
             }
             return false;
         }
 
-        /// <summary>Q or right mouse reflects nearby cyan shots back as friendly fire.</summary>
-        private void TryParry(Keyboard keyboard, Mouse mouse)
+        /// <summary>Parry reflects nearby cyan shots back as friendly fire.</summary>
+        private void TryParry()
         {
             if (Stage.ParryEveryNthShot <= 0 || parryCooldown > 0f) return;
-            var pressed = keyboard.qKey.wasPressedThisFrame || (mouse != null && mouse.rightButton.wasPressedThisFrame);
-            if (!pressed) return;
+            if (!parryPressed) return;
             parryCooldown = ParryCooldown;
             foreach (var pulse in pulses)
             {
@@ -337,8 +327,9 @@ namespace TactiPulse
                 pulse.Life = 1.35f;
                 pulse.Root.rotation = Quaternion.LookRotation(back, Vector3.up);
                 stats.PerfectParries++;
-                stats.RegisterStreakAction();
+                Combo(true);
                 parryFlashTimer = 0.35f;
+                Callout("PERFECT PARRY", Cyan);
                 audio.Play(Sfx.Parry);
                 SpawnAirBurst(pulse.Root.position, Cyan, 0.3f, 4f);
             }
@@ -351,8 +342,9 @@ namespace TactiPulse
 
         private bool UnitInside(Vector3 center, Vector3 size)
         {
+            var pad = Mathf.Max(UnitSpacing, TactiPulseArenaConfig.UnitRadius * 2f);
             var bounds = new Bounds(new Vector3(center.x, 0.5f, center.z),
-                new Vector3(size.x + UnitSpacing, 2.4f, size.z + UnitSpacing));
+                new Vector3(size.x + pad, 2.4f, size.z + pad));
             if (bounds.Contains(new Vector3(player.position.x, 0.5f, player.position.z))) return true;
             foreach (var enemy in enemies)
                 if (enemy.Alive && bounds.Contains(new Vector3(enemy.Root.position.x, 0.5f, enemy.Root.position.z)))

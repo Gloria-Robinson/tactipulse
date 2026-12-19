@@ -7,11 +7,13 @@ namespace TactiPulse.Core
     [Serializable]
     internal sealed class LeaderboardEntry
     {
+        public string Id;           // UUID, lets the shared leaderboard ignore repeated uploads.
         public string Nickname;
         public int Score;
         public int Cores;
         public string Country;      // ISO 3166-1 alpha-2, empty when not given.
         public string Difficulty;
+        public string Map;          // Map name, empty for runs recorded before maps existed.
         public long Timestamp;      // Earlier run wins ties.
     }
 
@@ -40,6 +42,18 @@ namespace TactiPulse.Core
             if (a.Score != b.Score) return b.Score.CompareTo(a.Score);
             if (a.Cores != b.Cores) return b.Cores.CompareTo(a.Cores);
             return a.Timestamp.CompareTo(b.Timestamp);
+        }
+
+        /// <summary>
+        /// Where a run stands on a board that may not include it yet, such as the online top ten
+        /// while it refreshes. Ties go to the run that was there first.
+        /// </summary>
+        internal static int Standing(List<LeaderboardEntry> entries, string runId, int score, out int pointsToNextRank)
+        {
+            var index = entries.FindIndex(entry => entry.Id == runId);
+            if (index < 0) index = entries.FindAll(entry => entry.Score >= score).Count;
+            pointsToNextRank = index == 0 ? 0 : Mathf.Max(1, entries[index - 1].Score - score + 1);
+            return index + 1;
         }
 
         /// <summary>

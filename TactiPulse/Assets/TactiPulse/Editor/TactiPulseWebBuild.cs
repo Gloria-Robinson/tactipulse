@@ -38,6 +38,14 @@ namespace TactiPulse.EditorTools
             PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;
             PlayerSettings.WebGL.decompressionFallback = true;
             PlayerSettings.runInBackground = true;
+            // IMGUI menus look washed out in Linear, see the README.
+            PlayerSettings.colorSpace = ColorSpace.Gamma;
+            // Full-page game with our own loading screen (Assets/WebGLTemplates/TactiPulse).
+            PlayerSettings.WebGL.template = "PROJECT:TactiPulse";
+            PlayerSettings.SplashScreen.show = false;
+
+            // Start clean: leftovers, above all read-only files, make the build fail at its last step.
+            FileUtil.DeleteFileOrDirectory(OutputPath);
 
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {

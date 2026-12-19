@@ -1,0 +1,17 @@
+{
+  "name": "tactipulse-leaderboard",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply tactipulse --local && wrangler dev",
+    "test": "node --test",
+    "typecheck": "tsc --noEmit",
+    "db:migrate": "wrangler d1 migrations apply tactipulse --remote",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20260101.0",
+    "typescript": "^5.9.0",
+    "wrangler": "^4.100.0"
+  }
+}

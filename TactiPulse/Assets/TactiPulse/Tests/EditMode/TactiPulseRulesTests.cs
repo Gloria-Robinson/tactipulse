@@ -261,6 +261,253 @@ namespace TactiPulse.Tests
         }
     }
 
+    public sealed class MapTests
+    {
+        private static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+
+        private static bool InCover(ArenaMap map, Vector3 point)
+        {
+            foreach (var (center, size) in map.Cover)
+                if (Mathf.Abs(point.x - center.x) < size.x * 0.5f && Mathf.Abs(point.z - center.z) < size.z * 0.5f) return true;
+            return false;
+        }
+
+        private static bool BodyOverlapsCover(ArenaMap map, Vector3 point)
+        {
+            var radius = TactiPulseArenaConfig.UnitRadius;
+            foreach (var (center, size) in map.Cover)
+            {
+                var closestX = Mathf.Clamp(point.x, center.x - size.x * 0.5f, center.x + size.x * 0.5f);
+                var closestZ = Mathf.Clamp(point.z, center.z - size.z * 0.5f, center.z + size.z * 0.5f);
+                var dx = point.x - closestX;
+                var dz = point.z - closestZ;
+                if (dx * dx + dz * dz <= radius * radius) return true;
+            }
+            return false;
+        }
+
+        private static void AssertOnPlayableFloor(Vector3 point, string label)
+        {
+            Assert.That(point.x, Is.InRange(TactiPulseArenaConfig.UnitMinX, TactiPulseArenaConfig.UnitMaxX), label);
+            Assert.That(point.z, Is.InRange(TactiPulseArenaConfig.UnitMinZ, TactiPulseArenaConfig.UnitMaxZ), label);
+        }
+
+        [Test]
+        public void EveryMap_HasUniqueNameAndArt()
+        {
+            var names = new System.Collections.Generic.HashSet<string>();
+            foreach (var map in TactiPulseMaps.All)
+            {
+                Assert.IsTrue(names.Add(map.Name), map.Name);
+                Assert.IsNotNull(Resources.Load<Texture2D>("Art/Arenas/" + map.Id), $"{map.Name} picture");
+            }
+        }
+
+        [Test]
+        public void EveryMap_SuppliesAPosition_ForEveryThreat()
+        {
+            foreach (var map in TactiPulseMaps.All)
+                foreach (var stage in TactiPulseArenaStages.All)
+                {
+                    foreach (var spec in stage.Enemies) Assert.AreEqual(4, map.Patrols[spec.Slot].Length, map.Name);
+                    foreach (var spec in stage.Hazards) Assert.DoesNotThrow(() => map.Place(spec), map.Name);
+                    foreach (var spec in stage.Gates) Assert.DoesNotThrow(() => map.Place(spec), map.Name);
+                    foreach (var spec in stage.Turrets) Assert.DoesNotThrow(() => map.Place(spec), map.Name);
+                    Assert.GreaterOrEqual(map.Mines.Length, stage.Mines.Length, map.Name);
+                }
+        }
+
+        [Test]
+        public void NothingStartsInsideCover()
+        {
+            foreach (var map in TactiPulseMaps.All)
+            {
+                Assert.IsFalse(InCover(map, map.Spawn), $"{map.Name} spawn");
+                Assert.IsFalse(BodyOverlapsCover(map, map.Spawn), $"{map.Name} spawn body");
+                AssertOnPlayableFloor(map.Spawn, $"{map.Name} spawn");
+                Assert.IsFalse(InCover(map, map.Extraction), $"{map.Name} exit");
+                foreach (var route in map.Patrols)
+                    foreach (var point in route)
+                    {
+                        Assert.IsFalse(InCover(map, point), $"{map.Name} patrol {point}");
+                        Assert.IsFalse(BodyOverlapsCover(map, point), $"{map.Name} patrol body {point}");
+                        AssertOnPlayableFloor(point, $"{map.Name} patrol {point}");
+                    }
+                foreach (var mine in map.Mines)
+                {
+                    Assert.IsFalse(InCover(map, mine), $"{map.Name} mine {mine}");
+                    Assert.Greater(Flat(mine, map.Spawn), 1f, $"{map.Name} mine on the spawn");
+                    Assert.Greater(Flat(mine, map.ExtractionTrigger), 1.2f, $"{map.Name} mine on the exit");
+                }
+            }
+        }
+    }
+
+    public sealed class CharacterTests
+    {
+        [Test]
+        public void Headings_FollowTheSheetColumns()
+        {
+            Assert.AreEqual(0, TactiPulseCharacter.HeadingIndex(Vector3.forward));
+            Assert.AreEqual(4, TactiPulseCharacter.HeadingIndex(Vector3.right));
+            Assert.AreEqual(8, TactiPulseCharacter.HeadingIndex(Vector3.back));
+            Assert.AreEqual(12, TactiPulseCharacter.HeadingIndex(Vector3.left));
+            Assert.AreEqual(0, TactiPulseCharacter.HeadingIndex(new Vector3(-0.05f, 0f, 1f)), "wraps around");
+        }
+
+        [Test]
+        public void Sheets_KeepTheirFullSize()
+        {
+            foreach (var sheet in new[] { "Operative_Sheet", "Hostile_Sheet" })
+            {
+                var texture = Resources.Load<Texture2D>("Art/Characters/" + sheet);
+                Assert.IsNotNull(texture, sheet);
+                Assert.AreEqual(3072, texture.width, $"{sheet}: set Max Size to 4096 in the import settings");
+                Assert.AreEqual(3072, texture.height, sheet);
+            }
+        }
+    }
+
+    public sealed class StandingTests
+    {
+        [Test]
+        public void Standing_MatchesTheBoardShown()
+        {
+            var board = new List<LeaderboardEntry>
+            {
+                new() { Id = "a", Score = 2845 }, new() { Id = "b", Score = 2212 }, new() { Id = "c", Score = 2110 }
+            };
+            Assert.AreEqual(3, TactiPulseLeaderboard.Standing(board, "c", 2110, out var toNext));
+            Assert.AreEqual(103, toNext);
+            Assert.AreEqual(2, TactiPulseLeaderboard.Standing(board, "new", 2500, out toNext), "not on the board yet");
+            Assert.AreEqual(346, toNext);
+            Assert.AreEqual(1, TactiPulseLeaderboard.Standing(board, "new", 9000, out toNext));
+            Assert.AreEqual(0, toNext);
+        }
+    }
+
+    public sealed class InteractionTests
+    {
+        private static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+
+        [Test]
+        public void Reload_MovesSpareRounds_IntoTheMagazine()
+        {
+            var ammo = new AmmoClip();
+            for (var i = 0; i < AmmoClip.MagazineSize; i++) Assert.IsTrue(ammo.TryFire());
+            Assert.IsFalse(ammo.TryFire(), "an empty magazine cannot fire");
+            Assert.IsTrue(ammo.StartReload());
+            Assert.IsFalse(ammo.TryFire(), "no firing while reloading");
+            Assert.IsTrue(ammo.Tick(AmmoClip.ReloadSeconds + 0.01f));
+            Assert.AreEqual(AmmoClip.MagazineSize, ammo.Loaded);
+            Assert.AreEqual(AmmoClip.StartReserve - AmmoClip.MagazineSize, ammo.Reserve);
+            Assert.IsFalse(ammo.StartReload(), "a full magazine needs no reload");
+        }
+
+        [Test]
+        public void Crates_RespectTheLimit()
+        {
+            var ammo = new AmmoClip();
+            Assert.IsTrue(ammo.AddCrate());
+            Assert.AreEqual(AmmoClip.StartReserve + AmmoClip.CrateRounds, ammo.Reserve);
+            Assert.IsTrue(ammo.AddCrate());
+            Assert.AreEqual(AmmoClip.MaxReserve, ammo.Reserve);
+            Assert.IsFalse(ammo.AddCrate(), "a full reserve leaves the crate on the floor");
+        }
+
+        [Test]
+        public void Route_PaysOnlyWhenItReachesTheExit_AndIsWalked()
+        {
+            var exit = new Vector3(6f, 0f, 0f);
+            var route = new RoutePlan();
+            route.Begin(Vector3.zero);
+            route.DrawTo(new Vector3(2f, 0f, 0f), exit, null);
+            for (var x = 0f; x <= 2f; x += 0.2f) route.Visit(new Vector3(x, 0f, 0f));
+            Assert.AreEqual(0, route.Bonus, "a route that stops early pays nothing");
+
+            route.Begin(Vector3.zero);
+            route.DrawTo(exit, exit, null);
+            Assert.IsTrue(route.ReachesExit);
+            Assert.AreEqual(0, route.Bonus, "nothing walked yet");
+            for (var x = 0f; x <= 6f; x += 0.2f) route.Visit(new Vector3(x, 0f, 0f));
+            Assert.AreEqual(TactiPulseScoreRules.RouteFollowed, route.Bonus);
+        }
+
+        [Test]
+        public void CloseCalls_AreCapped_InTheScore()
+        {
+            var stats = new RunStats();
+            for (var i = 0; i < 200; i++) stats.RegisterCloseCall();
+            Assert.AreEqual(TactiPulseScoreRules.CloseCallCap * TactiPulseScoreRules.CloseCall, TactiPulseScoreRules.Score(stats));
+        }
+
+        [Test]
+        public void ControllerNames_CanBeTyped()
+        {
+            Assert.AreEqual("A", TactiPulseArena3D.EditName("", Vector2.up));
+            Assert.AreEqual("B", TactiPulseArena3D.EditName("A", Vector2.up));
+            Assert.AreEqual("9", TactiPulseArena3D.EditName("A", Vector2.down));
+            Assert.AreEqual("BA", TactiPulseArena3D.EditName("B", Vector2.right));
+            Assert.AreEqual("B", TactiPulseArena3D.EditName("BA", Vector2.left));
+        }
+
+        [Test]
+        public void EveryMap_HasReachableItems()
+        {
+            foreach (var map in TactiPulseMaps.All)
+            {
+                var items = new List<Vector3> { map.Medkit, map.Intel };
+                items.AddRange(map.Ammo);
+                items.AddRange(map.Barrels);
+                items.AddRange(map.Consoles);
+                Assert.GreaterOrEqual(map.Consoles.Length, map.Gates.Length, map.Name);
+                foreach (var stage in TactiPulseArenaStages.All)
+                {
+                    Assert.GreaterOrEqual(map.Ammo.Length, stage.AmmoCrates, map.Name);
+                    Assert.GreaterOrEqual(map.Barrels.Length, stage.Barrels, map.Name);
+                }
+                foreach (var item in items)
+                {
+                    Assert.That(item.x, Is.InRange(TactiPulseArenaConfig.PlayerMinX, TactiPulseArenaConfig.PlayerMaxX), map.Name);
+                    Assert.That(item.z, Is.InRange(TactiPulseArenaConfig.PlayerMinZ, TactiPulseArenaConfig.PlayerMaxZ), map.Name);
+                    foreach (var (center, size) in map.Cover)
+                        Assert.IsFalse(Mathf.Abs(item.x - center.x) < size.x * 0.5f && Mathf.Abs(item.z - center.z) < size.z * 0.5f, $"{map.Name} {item}");
+                    foreach (var mine in map.Mines) Assert.Greater(Flat(item, mine), 1f, $"{map.Name} item on a mine");
+                }
+            }
+        }
+
+        [Test]
+        public void ItemArt_Exists()
+        {
+            foreach (var art in new[] { "AmmoCrate", "Medkit", "Intel", "Barrel", "ConsoleOn", "ConsoleOff", "LaserPost", "Mine", "Barrier", "Turret0", "Turret7" })
+                Assert.IsNotNull(Resources.Load<Texture2D>("Art/Items/" + art), art);
+        }
+    }
+
+    public sealed class OnlineBoardTests
+    {
+        [Test]
+        public void Address_IsTheFirstSecureLine_AndEmptyMeansOffline()
+        {
+            Assert.AreEqual("", TactiPulseOnlineBoard.ReadAddress("Paste the address below\n\n"));
+            Assert.AreEqual("https://a.workers.dev", TactiPulseOnlineBoard.ReadAddress("note\r\nhttps://a.workers.dev/\r\n"));
+            Assert.AreEqual("", TactiPulseOnlineBoard.ReadAddress("http://not-secure.example"));
+        }
+
+        [Test]
+        public void Board_ReadsTheServersAnswer()
+        {
+            var board = TactiPulseOnlineBoard.ReadBoard("{\"entries\":[{\"id\":\"x\",\"nickname\":\"ASHA\",\"country\":\"TZ\",\"map\":\"HANGAR 9\"," +
+                                                        "\"difficulty\":\"ELITE\",\"score\":9120,\"cores\":3,\"playedAt\":1797433200000}]}");
+            Assert.AreEqual(1, board.Count);
+            Assert.AreEqual("ASHA", board[0].Nickname);
+            Assert.AreEqual(9120, board[0].Score);
+            Assert.AreEqual(2026, new System.DateTime(board[0].Timestamp).Year);
+            Assert.IsEmpty(TactiPulseOnlineBoard.ReadBoard("not json"));
+        }
+    }
+
     public sealed class CountryTests
     {
         [Test]
@@ -343,6 +590,19 @@ namespace TactiPulse.Tests
             Assert.IsTrue(TactiPulseCombatRules.TryGetFirstHit(cover, new Vector3(-3f, 0f, 0f), new Vector3(3f, 0f, 0f), out var hit));
             Assert.AreEqual(-0.5f, hit.x, 1e-3f);
             Assert.IsFalse(TactiPulseCombatRules.TryGetFirstHit(cover, new Vector3(-3f, 0f, 2f), new Vector3(3f, 0f, 2f), out _));
+        }
+
+        [Test]
+        public void BodyRadius_OverlapsCover_EvenWhenThePivotIsOutside()
+        {
+            var cover = new List<Bounds> { new(new Vector3(0f, 0.5f, 0f), new Vector3(1f, 2f, 1f)) };
+            Assert.IsTrue(TactiPulseCombatRules.Overlaps(cover, new Vector3(0.6f, 0f, 0f), 0.2f, 0.5f),
+                "a body beside the crate still overlaps");
+            Assert.IsFalse(TactiPulseCombatRules.Overlaps(cover, new Vector3(0.8f, 0f, 0f), 0.2f, 0.5f),
+                "clear of the crate plus body radius");
+            Assert.IsTrue(TactiPulseCombatRules.Contains(cover, new Vector3(0.4f, 0f, 0f), 0.5f));
+            Assert.IsFalse(TactiPulseCombatRules.Contains(cover, new Vector3(0.6f, 0f, 0f), 0.5f),
+                "pivot-only checks miss the same near overlap");
         }
     }
 }

@@ -10,7 +10,7 @@ TactiPulse
 See the danger. Choose a route. Survive the execution.
 
 ## Links
-- Playable build: `[FILL IN — GitHub Pages / itch.io URL]`
+- Playable build: https://tactipulse.pages.dev
 - Source: https://github.com/Gloria-Robinson/tactipulse
 - Demo video (public, ≤ 3:00): `[FILL IN]`
 
@@ -20,10 +20,12 @@ Event booths need games a stranger understands in seconds but still wants to rep
 ## What it does
 - **Three arenas, rising difficulty (Learn → Adapt → Clutch).** Each opens with a short **Preview** that reveals hostile patrol routes, hazards, laser gates and mines, then hides most of it for the live **Execute** phase.
 - **Layered threats:** patrolling hostiles with cover-aware line of sight, pulsing hazard zones, timed laser gates, destructible wall turrets, preview-only mines and sliding cover.
-- **Parry:** cyan shots can be reflected with perfect timing (`Q` / right mouse).
+- **Parry:** cyan shots can be reflected with perfect timing (`Q`).
 - **Difficulty and country:** Recruit, Operative or Elite scale preview time, timer, fire rate, shot speed and damage, with a matching score multiplier. Every difficulty keeps a full run under three minutes.
+- **Interactive arenas:** draw your own route during the preview, dash, reload, grab ammo and health, shoot barrels, switch lasers off and chase risky bonus chips. Combos, crowd cheers and a victory pose reward good play.
+- **Keyboard and mouse or game controller**, including name entry.
 - **Evidence-based results:** score, performance title and a line-by-line breakdown come only from recorded events (cores, time banked, kills, turrets, parries, streaks, no-damage arenas, energy lost).
-- **Booth flow:** nickname welcome screen, offline top-10 leaderboard with country and points-to-next-rank, one-key retry or next-player reset, operator reset and clear keys.
+- **Booth flow:** home screen, choice of nine maps, nickname screen, offline top-10 leaderboard with country and points-to-next-rank, one-key retry or next-player reset, operator reset and clear keys.
 - **Feedback and accessibility:** synthesised sound effects, screen shake, core pulse and scan transitions; mute and reduced-effects toggles; parryable shots differ by size as well as colour.
 
 ## How we built it
@@ -31,7 +33,7 @@ Event booths need games a stranger understands in seconds but still wants to rep
 - **C#** gameplay split into a pure rules assembly (run clock, scoring, titles, leaderboard, difficulty, countries) and a presentation layer (theme tokens, HUD widget kit, procedural audio).
 - Arenas and difficulty are **data**: three authored arenas × three multiplier profiles.
 - **Unity Input System** for keyboard and mouse.
-- **Automated tests:** 42 EditMode tests on game rules and 8 PlayMode tests that drive the real scene with simulated keyboard input (movement, arena progression, full runs, every booth reset).
+- **Automated tests:** 47 EditMode tests on game rules and 10 PlayMode tests that drive the real scene with simulated keyboard input (movement, arena progression, full runs, every booth reset).
 - **JetBrains tooling:** `[FILL IN — summarise from docs/JETBRAINS_CASE_STUDY.md]`
 
 ## Challenges we ran into

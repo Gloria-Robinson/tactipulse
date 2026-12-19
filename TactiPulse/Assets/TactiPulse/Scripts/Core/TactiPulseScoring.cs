@@ -17,13 +17,30 @@ namespace TactiPulse.Core
         internal int Streak;
         internal int BestStreak;
         internal int StreakBonus;
+        internal int IntelCollected;
+        internal int LasersDisabled;
+        internal int CloseCalls;
+        internal int RouteBonus;                // Summed RoutePlan.Bonus of every cleared arena.
 
-        /// <summary>Kills and parries chain a streak; taking a hit breaks it.</summary>
+        /// <summary>Kills, parries, barrels and switches pay more the longer the combo; taking a hit breaks it.</summary>
         internal void RegisterStreakAction()
         {
             Streak = Mathf.Min(Streak + 1, TactiPulseScoreRules.StreakCap);
             BestStreak = Mathf.Max(BestStreak, Streak);
             StreakBonus += TactiPulseScoreRules.StreakStepBonus * (Streak - 1);
+        }
+
+        /// <summary>Hits and close calls keep the combo growing but pay nothing by themselves.</summary>
+        internal void ExtendStreak()
+        {
+            Streak = Mathf.Min(Streak + 1, TactiPulseScoreRules.StreakCap);
+            BestStreak = Mathf.Max(BestStreak, Streak);
+        }
+
+        internal void RegisterCloseCall()
+        {
+            CloseCalls++;
+            ExtendStreak();
         }
 
         internal void BreakStreak() => Streak = 0;
@@ -40,6 +57,11 @@ namespace TactiPulse.Core
         internal const int NoDamageArena = 500;
         internal const int StreakStepBonus = 25;
         internal const int StreakCap = 10;
+        internal const int IntelChip = 250;
+        internal const int LaserDisabled = 100;
+        internal const int CloseCall = 20;
+        internal const int CloseCallCap = 20;       // Dodging forever must not beat finishing fast.
+        internal const int RouteFollowed = 300;     // Per arena, for walking the whole drawn route.
         internal const float PenaltyPerEnergyLost = 2f;
 
         /// <summary>Base points from evidence, scaled by the difficulty multiplier.</summary>
@@ -52,6 +74,10 @@ namespace TactiPulse.Core
                         + s.PerfectParries * PerfectParry
                         + s.NoDamageArenas * NoDamageArena
                         + s.StreakBonus
+                        + s.IntelCollected * IntelChip
+                        + s.LasersDisabled * LaserDisabled
+                        + Mathf.Min(s.CloseCalls, CloseCallCap) * CloseCall
+                        + s.RouteBonus
                         - Mathf.RoundToInt(s.EnergyLost * PenaltyPerEnergyLost);
             return Mathf.Max(0, Mathf.RoundToInt(total * difficultyMultiplier));
         }

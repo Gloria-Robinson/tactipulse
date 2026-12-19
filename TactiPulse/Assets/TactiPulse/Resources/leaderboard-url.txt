@@ -1,0 +1,2 @@
+Leaderboard address on the next line (leave it empty to play offline).
+https://tactipulse-leaderboard.tactipulse.workers.dev
