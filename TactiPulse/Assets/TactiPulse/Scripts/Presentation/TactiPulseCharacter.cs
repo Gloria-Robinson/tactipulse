@@ -4,8 +4,9 @@ using UnityEngine;
 namespace TactiPulse.Presentation
 {
     /// <summary>
-    /// An animated soldier. Legs and upper body are separate layers of one sheet, so a character can
-    /// run one way while aiming another. Speed and stride come from how far its owner really moved.
+    /// The project's original soldier artwork, animated. Legs and upper body are separate layers of one
+    /// sheet, so any running step combines with aiming, firing or reloading. Speed and stride come from
+    /// how far its owner really moved.
     /// Sheet layout (Art/Characters/*_Sheet): 16 columns of headings, 22.5 degrees apart, and rows of
     /// 8 running legs, 1 standing legs, aim, fire, 2 reload, 2 falling, 1 down.
     /// </summary>
@@ -13,9 +14,9 @@ namespace TactiPulse.Presentation
     {
         private const int Headings = 16;
         private const int FrameSize = 192;
-        private const float PixelsPerUnit = FrameSize / 2.4f;
+        private const float PixelsPerUnit = FrameSize / 1.75f;
         private const int RunFrames = 8, StandRow = 8, AimRow = 9, FireRow = 10, ReloadRow = 11, FallRow = 13;
-        private const float StrideLength = 1.76f;       // Floor covered by one full run cycle, so feet do not slide.
+        private const float StrideLength = 1.45f;       // Floor covered by one full run cycle.
         private const float FireSeconds = 0.07f;
         private const float FlinchSeconds = 0.22f;
         private const float FallFrameSeconds = 0.09f;
@@ -91,7 +92,7 @@ namespace TactiPulse.Presentation
             for (var i = 0; i < sprites.Length; i++)
                 sprites[i] = Sprite.Create(texture,
                     new Rect(i % Headings * FrameSize, texture.height - (i / Headings + 1) * FrameSize, FrameSize, FrameSize),
-                    new Vector2(0.5f, 0.27f), PixelsPerUnit, 0u, SpriteMeshType.FullRect);
+                    new Vector2(0.5f, 0.2f), PixelsPerUnit, 0u, SpriteMeshType.FullRect);
             Sheets[sheet] = sprites;
             return sprites;
         }
@@ -155,7 +156,7 @@ namespace TactiPulse.Presentation
             if (running) stride = Mathf.Repeat(stride + (backwards ? -1f : 1f) * moved.magnitude / (StrideLength * scale), 1f);
             Stepped = running && Mathf.FloorToInt(stride * 2f) != before;
             legs.sprite = running
-                ? Frame(Mathf.Min(RunFrames - 1, Mathf.FloorToInt(stride * RunFrames)), backwards ? -heading : heading)
+                ? Frame(Mathf.Min(RunFrames - 1, Mathf.FloorToInt(stride * RunFrames)), aim)
                 : Frame(StandRow, aim);
 
             fireTimer = Mathf.Max(0f, fireTimer - deltaTime);

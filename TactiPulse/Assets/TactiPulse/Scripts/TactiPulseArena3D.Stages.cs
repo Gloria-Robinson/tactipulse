@@ -57,6 +57,7 @@ namespace TactiPulse
         private sealed class SlidingCover
         {
             public SlidingCoverSpec Spec;
+            public SpriteRenderer Renderer;
             public Transform Root;
             public int BoundsIndex;
             public float Progress;
@@ -101,7 +102,7 @@ namespace TactiPulse
             coverBounds.RemoveRange(staticCoverCount, coverBounds.Count - staticCoverCount);
 
             missionComplete = false;
-            player.position = Map.Spawn;
+            player.position = ClampUnitToFloor(Map.Spawn);
             BuildEnemies(Stage.Enemies);
             foreach (var spec in Stage.Hazards) BuildHazard(Map.Place(spec));
             foreach (var spec in Stage.Gates) BuildGate(Map.Place(spec));
@@ -123,7 +124,7 @@ namespace TactiPulse
                 var patrol = Map.Patrols[spec.Slot];
                 var root = new GameObject($"Hostile Soldier {i + 1}");
                 root.transform.SetParent(stageRoot, false);
-                root.transform.position = patrol[0];
+                root.transform.position = ClampUnitToFloor(patrol[0]);
                 var character = new TactiPulseCharacter(root.transform, "Hostile_Sheet", HostileScale);
                 var enemy = new Enemy
                 {
@@ -165,8 +166,8 @@ namespace TactiPulse
             beam.widthMultiplier = 0.09f;
             beam.SetPosition(0, spec.From + Vector3.up * 0.3f);
             beam.SetPosition(1, spec.To + Vector3.up * 0.3f);
-            CreateBox("Laser Emitter", spec.From + Vector3.up * 0.2f, Vector3.one * 0.3f, redMaterial).transform.SetParent(stageRoot, true);
-            CreateBox("Laser Emitter", spec.To + Vector3.up * 0.2f, Vector3.one * 0.3f, redMaterial).transform.SetParent(stageRoot, true);
+            CreateProp("Laser Post", "LaserPost", spec.From).sortingOrder = DepthOrder(spec.From);
+            CreateProp("Laser Post", "LaserPost", spec.To).sortingOrder = DepthOrder(spec.To);
             AddSolid(spec.From, new Vector3(0.36f, 0f, 0.36f));
             AddSolid(spec.To, new Vector3(0.36f, 0f, 0.36f));
             gates.Add(new LaserGate { Spec = spec, Beam = beam });
@@ -174,28 +175,24 @@ namespace TactiPulse
 
         private void BuildTurret(TurretSpec spec)
         {
-            var body = CreateBox("Wall Turret", spec.Position + Vector3.up * 0.3f, new Vector3(0.55f, 0.6f, 0.55f), coverMaterial);
-            body.transform.SetParent(stageRoot, true);
-            body.transform.rotation = Quaternion.LookRotation(spec.Direction, Vector3.up);
-            CreatePrimitive(PrimitiveType.Cube, "Turret Barrel", body.transform, new Vector3(0f, 0.1f, 0.6f),
-                new Vector3(0.25f, 0.25f, 0.7f), redMaterial);
+            // Eight pictures, one for each 45 degrees the turret can face.
+            var facing = Mathf.RoundToInt(Mathf.Repeat(Mathf.Atan2(spec.Direction.x, spec.Direction.z) * Mathf.Rad2Deg, 360f) / 45f) % 8;
+            var body = CreateProp("Wall Turret", "Turret" + facing, spec.Position);
+            body.sortingOrder = DepthOrder(spec.Position);
             AddSolid(spec.Position, new Vector3(0.6f, 0f, 0.6f));
-            turrets.Add(new Turret { Spec = spec, Root = body.transform, Timer = spec.Interval });
+            turrets.Add(new Turret { Spec = spec, Root = body.transform.parent, Timer = spec.Interval });
         }
 
         private void BuildMine(Vector3 position)
         {
-            var mine = CreatePrimitive(PrimitiveType.Cylinder, "Proximity Mine", stageRoot,
-                position + Vector3.up * 0.05f, new Vector3(0.42f, 0.02f, 0.42f), redMaterial);
-            mines.Add(new Mine { Root = mine.transform });
+            mines.Add(new Mine { Root = CreateProp("Proximity Mine", "Mine", position).transform.parent });
         }
 
         private void BuildSlidingCover(SlidingCoverSpec spec)
         {
-            var block = CreateBox("Sliding Cover", spec.From + Vector3.up * spec.Size.y * 0.5f, spec.Size, coverMaterial);
-            block.transform.SetParent(stageRoot, true);
+            var block = CreateProp("Sliding Cover", "Barrier", spec.From);
             coverBounds.Add(new Bounds(new Vector3(spec.From.x, 0.5f, spec.From.z), new Vector3(spec.Size.x, 2.4f, spec.Size.z)));
-            slidingCover.Add(new SlidingCover { Spec = spec, Root = block.transform, BoundsIndex = coverBounds.Count - 1 });
+            slidingCover.Add(new SlidingCover { Spec = spec, Root = block.transform.parent, Renderer = block, BoundsIndex = coverBounds.Count - 1 });
         }
 
         /// <summary>Runs every frame; threats only hurt during Execute.</summary>
@@ -275,7 +272,8 @@ namespace TactiPulse
                         slider.Progress = nextProgress;
                 }
                 var center = Vector3.Lerp(spec.From, spec.To, slider.Progress);
-                slider.Root.position = center + Vector3.up * spec.Size.y * 0.5f;
+                slider.Root.position = center;
+                slider.Renderer.sortingOrder = DepthOrder(center);
                 coverBounds[slider.BoundsIndex] = new Bounds(new Vector3(center.x, 0.5f, center.z),
                     new Vector3(spec.Size.x, 2.4f, spec.Size.z));
             }
@@ -287,7 +285,7 @@ namespace TactiPulse
                 turret.Timer -= Time.deltaTime;
                 if (turret.Timer > 0f) continue;
                 turret.Timer = turret.Spec.Interval * profile.FireIntervalScale;
-                SpawnPulse(turret.Root.position + Vector3.up * 0.4f + turret.Spec.Direction * 0.7f,
+                SpawnPulse(turret.Root.position + Vector3.up * 0.7f + turret.Spec.Direction * 0.7f,
                     turret.Spec.Direction, false, false, TurretShotSpeed * profile.ProjectileSpeedScale);
             }
         }
@@ -344,8 +342,9 @@ namespace TactiPulse
 
         private bool UnitInside(Vector3 center, Vector3 size)
         {
+            var pad = Mathf.Max(UnitSpacing, TactiPulseArenaConfig.UnitRadius * 2f);
             var bounds = new Bounds(new Vector3(center.x, 0.5f, center.z),
-                new Vector3(size.x + UnitSpacing, 2.4f, size.z + UnitSpacing));
+                new Vector3(size.x + pad, 2.4f, size.z + pad));
             if (bounds.Contains(new Vector3(player.position.x, 0.5f, player.position.z))) return true;
             foreach (var enemy in enemies)
                 if (enemy.Alive && bounds.Contains(new Vector3(enemy.Root.position.x, 0.5f, enemy.Root.position.z)))

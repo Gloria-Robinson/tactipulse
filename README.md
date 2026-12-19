@@ -103,7 +103,7 @@ The project uses the **Gamma** colour space (Project Settings > Player > Other S
 
 ### Characters
 
-The operative and hostiles are original 3D models made for this project, rendered from the game camera into `Resources/Art/Characters/*_Sheet.png`: 16 directions, with running legs, aim, fire, reload and falling. `TactiPulseCharacter` plays them. Legs and upper body are separate layers, so a character can run one way and aim another. Keep **Max Size** at 4096 for both sheets.
+The operative and hostiles are the project's own soldier artwork (`Operative_TopDown.png` and `Hostile_TopDown.png`), animated into `Resources/Art/Characters/*_Sheet.png`: running legs, aim, fire, reload and falling for 16 aim directions. Green lights are the player, red lights are hostile. `TactiPulseCharacter` plays them. Keep **Max Size** at 4096 for both sheets.
 
 ### Shared leaderboard (optional)
 

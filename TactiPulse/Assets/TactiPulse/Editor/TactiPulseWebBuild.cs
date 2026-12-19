@@ -44,6 +44,9 @@ namespace TactiPulse.EditorTools
             PlayerSettings.WebGL.template = "PROJECT:TactiPulse";
             PlayerSettings.SplashScreen.show = false;
 
+            // Start clean: leftovers, above all read-only files, make the build fail at its last step.
+            FileUtil.DeleteFileOrDirectory(OutputPath);
+
             var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = new[] { BoothScene },

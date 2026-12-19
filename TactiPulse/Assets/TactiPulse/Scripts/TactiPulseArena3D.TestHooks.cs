@@ -64,5 +64,21 @@ namespace TactiPulse
         internal bool LaserDisabled(int index) => gates[index].Disabled;
 
         internal int HostilesLeft => ActiveEnemyCount;
+
+        internal Vector3[] LivingUnitPositionsForTests()
+        {
+            var count = 1;
+            foreach (var enemy in enemies) if (enemy.Alive) count++;
+            var positions = new Vector3[count];
+            positions[0] = player.position;
+            var i = 1;
+            foreach (var enemy in enemies)
+                if (enemy.Alive) positions[i++] = enemy.Root.position;
+            return positions;
+        }
+
+        internal bool UnitOverlapsCoverForTests(Vector3 point) => Blocked(point);
+
+        internal bool UnitInsideFloorForTests(Vector3 point) => UnitOnFloor(point);
     }
 }

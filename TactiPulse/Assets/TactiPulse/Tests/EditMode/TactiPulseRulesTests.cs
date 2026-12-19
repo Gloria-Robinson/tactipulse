@@ -272,6 +272,26 @@ namespace TactiPulse.Tests
             return false;
         }
 
+        private static bool BodyOverlapsCover(ArenaMap map, Vector3 point)
+        {
+            var radius = TactiPulseArenaConfig.UnitRadius;
+            foreach (var (center, size) in map.Cover)
+            {
+                var closestX = Mathf.Clamp(point.x, center.x - size.x * 0.5f, center.x + size.x * 0.5f);
+                var closestZ = Mathf.Clamp(point.z, center.z - size.z * 0.5f, center.z + size.z * 0.5f);
+                var dx = point.x - closestX;
+                var dz = point.z - closestZ;
+                if (dx * dx + dz * dz <= radius * radius) return true;
+            }
+            return false;
+        }
+
+        private static void AssertOnPlayableFloor(Vector3 point, string label)
+        {
+            Assert.That(point.x, Is.InRange(TactiPulseArenaConfig.UnitMinX, TactiPulseArenaConfig.UnitMaxX), label);
+            Assert.That(point.z, Is.InRange(TactiPulseArenaConfig.UnitMinZ, TactiPulseArenaConfig.UnitMaxZ), label);
+        }
+
         [Test]
         public void EveryMap_HasUniqueNameAndArt()
         {
@@ -303,9 +323,16 @@ namespace TactiPulse.Tests
             foreach (var map in TactiPulseMaps.All)
             {
                 Assert.IsFalse(InCover(map, map.Spawn), $"{map.Name} spawn");
+                Assert.IsFalse(BodyOverlapsCover(map, map.Spawn), $"{map.Name} spawn body");
+                AssertOnPlayableFloor(map.Spawn, $"{map.Name} spawn");
                 Assert.IsFalse(InCover(map, map.Extraction), $"{map.Name} exit");
                 foreach (var route in map.Patrols)
-                    foreach (var point in route) Assert.IsFalse(InCover(map, point), $"{map.Name} patrol {point}");
+                    foreach (var point in route)
+                    {
+                        Assert.IsFalse(InCover(map, point), $"{map.Name} patrol {point}");
+                        Assert.IsFalse(BodyOverlapsCover(map, point), $"{map.Name} patrol body {point}");
+                        AssertOnPlayableFloor(point, $"{map.Name} patrol {point}");
+                    }
                 foreach (var mine in map.Mines)
                 {
                     Assert.IsFalse(InCover(map, mine), $"{map.Name} mine {mine}");
@@ -453,7 +480,7 @@ namespace TactiPulse.Tests
         [Test]
         public void ItemArt_Exists()
         {
-            foreach (var art in new[] { "AmmoCrate", "Medkit", "Intel", "Barrel", "ConsoleOn", "ConsoleOff" })
+            foreach (var art in new[] { "AmmoCrate", "Medkit", "Intel", "Barrel", "ConsoleOn", "ConsoleOff", "LaserPost", "Mine", "Barrier", "Turret0", "Turret7" })
                 Assert.IsNotNull(Resources.Load<Texture2D>("Art/Items/" + art), art);
         }
     }
@@ -563,6 +590,19 @@ namespace TactiPulse.Tests
             Assert.IsTrue(TactiPulseCombatRules.TryGetFirstHit(cover, new Vector3(-3f, 0f, 0f), new Vector3(3f, 0f, 0f), out var hit));
             Assert.AreEqual(-0.5f, hit.x, 1e-3f);
             Assert.IsFalse(TactiPulseCombatRules.TryGetFirstHit(cover, new Vector3(-3f, 0f, 2f), new Vector3(3f, 0f, 2f), out _));
+        }
+
+        [Test]
+        public void BodyRadius_OverlapsCover_EvenWhenThePivotIsOutside()
+        {
+            var cover = new List<Bounds> { new(new Vector3(0f, 0.5f, 0f), new Vector3(1f, 2f, 1f)) };
+            Assert.IsTrue(TactiPulseCombatRules.Overlaps(cover, new Vector3(0.6f, 0f, 0f), 0.2f, 0.5f),
+                "a body beside the crate still overlaps");
+            Assert.IsFalse(TactiPulseCombatRules.Overlaps(cover, new Vector3(0.8f, 0f, 0f), 0.2f, 0.5f),
+                "clear of the crate plus body radius");
+            Assert.IsTrue(TactiPulseCombatRules.Contains(cover, new Vector3(0.4f, 0f, 0f), 0.5f));
+            Assert.IsFalse(TactiPulseCombatRules.Contains(cover, new Vector3(0.6f, 0f, 0f), 0.5f),
+                "pivot-only checks miss the same near overlap");
         }
     }
 }

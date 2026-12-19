@@ -29,6 +29,13 @@ namespace TactiPulse.Core
         internal const float PlayerMaxX = 7.2f;
         internal const float PlayerMinZ = -4.05f;
         internal const float PlayerMaxZ = 4.05f;
+        // Body radius on the floor. Cover collision and the walkable deck both use it,
+        // so a soldier's silhouette stays off crates and inside the arena edge.
+        internal const float UnitRadius = 0.2f;
+        internal const float UnitMinX = PlayerMinX + UnitRadius;
+        internal const float UnitMaxX = PlayerMaxX - UnitRadius;
+        internal const float UnitMinZ = PlayerMinZ + UnitRadius;
+        internal const float UnitMaxZ = PlayerMaxZ - UnitRadius;
         internal const float ExtractionTriggerRadiusSquared = 1.25f;
     }
 }

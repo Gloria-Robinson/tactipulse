@@ -31,8 +31,8 @@ namespace TactiPulse
 
         private Camera arenaCamera;
         private Transform player;
-        private const float OperativeScale = 1.12f;
-        private const float HostileScale = 1.18f;
+        private const float OperativeScale = 1.2f;
+        private const float HostileScale = 1.2f;
         private Transform weapon;
         private Vector3 weaponRestPosition;
         private Material floorMaterial;
@@ -444,8 +444,17 @@ namespace TactiPulse
 
         private bool Blocked(Vector3 point)
         {
-            return TactiPulseCombatRules.Contains(coverBounds, point, 0f);
+            return TactiPulseCombatRules.Overlaps(coverBounds, point, TactiPulseArenaConfig.UnitRadius, 0.5f);
         }
+
+        /// <summary>Keep a soldier's body on the deck, not just the pivot.</summary>
+        private static Vector3 ClampUnitToFloor(Vector3 point) => new(
+            Mathf.Clamp(point.x, TactiPulseArenaConfig.UnitMinX, TactiPulseArenaConfig.UnitMaxX), 0f,
+            Mathf.Clamp(point.z, TactiPulseArenaConfig.UnitMinZ, TactiPulseArenaConfig.UnitMaxZ));
+
+        private static bool UnitOnFloor(Vector3 point) =>
+            point.x >= TactiPulseArenaConfig.UnitMinX && point.x <= TactiPulseArenaConfig.UnitMaxX &&
+            point.z >= TactiPulseArenaConfig.UnitMinZ && point.z <= TactiPulseArenaConfig.UnitMaxZ;
 
         private bool InsideHazard(Vector3 point)
         {
@@ -469,10 +478,8 @@ namespace TactiPulse
                 if (enemy.PatrolPoints != null && enemy.PatrolPoints.Length > 1)
                 {
                     var patrolTarget = enemy.PatrolPoints[enemy.PatrolIndex];
-                    var next = Vector3.MoveTowards(enemy.Root.position, patrolTarget, enemy.MoveSpeed * Time.deltaTime);
+                    var next = ClampUnitToFloor(Vector3.MoveTowards(enemy.Root.position, patrolTarget, enemy.MoveSpeed * Time.deltaTime));
                     var patrolDirection = next - enemy.Root.position;
-                    next.x = Mathf.Clamp(next.x, -8.0f, 8.0f);
-                    next.z = Mathf.Clamp(next.z, -4.75f, 4.75f);
                     if (!Blocked(next) && !CrowdedByUnit(next, enemy.Root))
                     {
                         enemy.Root.position = next;
@@ -728,7 +735,8 @@ namespace TactiPulse
             line.useWorldSpace = true;
             line.widthMultiplier = 0.025f;
             line.numCapVertices = 2;
-            line.material = MakeLineMaterial(Red);
+            line.material = MakeLineMaterial(Color.white);      // The line colours below decide, untinted.
+            line.startColor = line.endColor = Red;
             return line;
         }
 

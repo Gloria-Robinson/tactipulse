@@ -384,15 +384,12 @@ namespace TactiPulse
             return 1;
         }
 
-        private static bool OnFloor(Vector3 point) => ClampToFloor(point) == new Vector3(point.x, 0f, point.z);
+        private static bool OnFloor(Vector3 point) => UnitOnFloor(point);
 
         private bool TryStep(Vector3 step)
         {
             if (step.sqrMagnitude < 1e-8f) return false;
-            var candidate = player.position + step;
-            // Keep the whole character silhouette inside the arena floor, not just its feet.
-            candidate.x = Mathf.Clamp(candidate.x, TactiPulseArenaConfig.PlayerMinX, TactiPulseArenaConfig.PlayerMaxX);
-            candidate.z = Mathf.Clamp(candidate.z, TactiPulseArenaConfig.PlayerMinZ, TactiPulseArenaConfig.PlayerMaxZ);
+            var candidate = ClampUnitToFloor(player.position + step);
             // Allow escaping when sliding cover moves onto the operative.
             if (Blocked(candidate) && !Blocked(player.position) || CrowdedByUnit(candidate, player)) return false;
             player.position = candidate;

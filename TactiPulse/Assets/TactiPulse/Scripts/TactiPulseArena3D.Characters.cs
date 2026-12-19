@@ -8,9 +8,9 @@ namespace TactiPulse
     /// <summary>Animates the operative and hostiles, with the dust, sparks and knockback around them.</summary>
     public sealed partial class TactiPulseArena3D
     {
-        private const float GunHeight = 1.2f;
-        private const float MuzzleReach = 0.95f;
-        private const float AimHeight = 0.95f;          // The pointer aims at bodies, not at the floor behind them.
+        private const float GunHeight = 1.4f;
+        private const float MuzzleReach = 0.8f;
+        private const float AimHeight = 1f;          // The pointer aims at bodies, not at the floor behind them.
         private const float WalkResponse = 15f;         // Reaches full speed, and stops, in about 0.07 seconds.
         private const float FallenSeconds = 1.1f;       // See the operative go down before the results card.
 
@@ -69,7 +69,7 @@ namespace TactiPulse
         {
             enemy.Character.Flinch();
             Sparks(enemy.Root.position + Vector3.up * 0.9f, Hex("FFC27A"), 5);
-            var pushed = enemy.Root.position + direction.normalized * 0.14f;
+            var pushed = ClampUnitToFloor(enemy.Root.position + direction.normalized * 0.14f);
             if (!Blocked(pushed) && !CrowdedByUnit(pushed, enemy.Root)) enemy.Root.position = pushed;
         }
 

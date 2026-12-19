@@ -22,6 +22,23 @@ namespace TactiPulse.Combat
             return false;
         }
 
+        /// <summary>True when a circle on the floor overlaps any volume, including a near miss beside a box.</summary>
+        internal static bool Overlaps(IReadOnlyList<Bounds> volumes, Vector3 point, float radius, float sampleHeight)
+        {
+            var radiusSqr = radius * radius;
+            for (var i = 0; i < volumes.Count; i++)
+            {
+                var bounds = volumes[i];
+                if (sampleHeight < bounds.min.y || sampleHeight > bounds.max.y) continue;
+                var closestX = Mathf.Clamp(point.x, bounds.min.x, bounds.max.x);
+                var closestZ = Mathf.Clamp(point.z, bounds.min.z, bounds.max.z);
+                var dx = point.x - closestX;
+                var dz = point.z - closestZ;
+                if (dx * dx + dz * dz <= radiusSqr) return true;
+            }
+            return false;
+        }
+
         internal static bool TryGetFirstHit(IReadOnlyList<Bounds> volumes, Vector3 from, Vector3 to,
             out Vector3 hitPoint)
         {

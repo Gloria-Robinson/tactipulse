@@ -198,6 +198,65 @@ namespace TactiPulse.PlayTests
         }
 
         [UnityTest]
+        public IEnumerator RandomWalkDashFight_NeverLeavesFloorOrOverlapsCover()
+        {
+            var rng = new System.Random(19);
+            var moveKeys = new[] { keyboard.wKey, keyboard.aKey, keyboard.sKey, keyboard.dKey };
+            for (var map = 0; map < TactiPulseMaps.All.Length; map++)
+            {
+                yield return LoadBooth();
+                Arena().ChooseMapForTests(map);
+                Arena().StartRunForTests("STRESS", Difficulty.Recruit);
+                for (var arena = 0; arena < TactiPulseArenaStages.All.Length; arena++)
+                {
+                    if (Arena().IsRunRecorded)
+                    {
+                        Arena().StartRunForTests("STRESS", Difficulty.Recruit);
+                        yield return Frames(2);
+                        for (var skip = 0; skip < arena; skip++)
+                        {
+                            Arena().SkipPreviewForTests();
+                            yield return Frames(2);
+                            Arena().ForceExtractionForTests();
+                            yield return Frames(2);
+                        }
+                    }
+                    Arena().SkipPreviewForTests();
+                    yield return Frames(2);
+                    AssertUnitsClear($"{TactiPulseMaps.All[map].Name} arena {arena + 1} spawn");
+                    KeyControl held = null;
+                    for (var step = 0; step < 48; step++)
+                    {
+                        if (held != null) Release(held, queueEventOnly: true);
+                        held = moveKeys[rng.Next(moveKeys.Length)];
+                        Press(held, queueEventOnly: true);
+                        if (rng.Next(5) == 0) Press(keyboard.leftShiftKey, queueEventOnly: true);
+                        if (rng.Next(3) == 0) Press(keyboard.spaceKey, queueEventOnly: true);
+                        yield return Frames(2);
+                        if (rng.Next(5) == 0) Release(keyboard.leftShiftKey, queueEventOnly: true);
+                        if (rng.Next(3) == 0) Release(keyboard.spaceKey, queueEventOnly: true);
+                        AssertUnitsClear($"{TactiPulseMaps.All[map].Name} arena {arena + 1} step {step}");
+                    }
+                    if (held != null) Release(held, queueEventOnly: true);
+                    Release(keyboard.leftShiftKey, queueEventOnly: true);
+                    Release(keyboard.spaceKey, queueEventOnly: true);
+                    yield return Frames(1);
+                    if (Arena().Phase == RunPhase.Execute) Arena().ForceExtractionForTests();
+                    yield return Frames(2);
+                }
+            }
+        }
+
+        private static void AssertUnitsClear(string label)
+        {
+            foreach (var point in Arena().LivingUnitPositionsForTests())
+            {
+                Assert.IsTrue(Arena().UnitInsideFloorForTests(point), $"{label}: {point} left the floor");
+                Assert.IsFalse(Arena().UnitOverlapsCoverForTests(point), $"{label}: {point} overlapped cover");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator Shift_DashesFurtherThanWalking()
         {
             yield return StartLiveRun("DASH");
