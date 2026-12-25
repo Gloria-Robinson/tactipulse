@@ -59,6 +59,24 @@ namespace TactiPulse
 
         internal Vector2 ScreenPointForTests(Vector3 point) => arenaCamera.WorldToScreenPoint(point);
 
+        /// <summary>Settles the camera at once for a screen shape, without shake or easing.</summary>
+        internal void FrameForTests(float aspect)
+        {
+            reducedEffects = true;
+            shakeOffset = Vector3.zero;
+            arenaCamera.aspect = aspect;
+            UpdateCamera();
+        }
+
+        /// <summary>World point -> virtual UI pixels, measured from the top left like the HUD.</summary>
+        internal Vector2 HudPointForTests(Vector3 point, Vector2 canvas)
+        {
+            var view = arenaCamera.WorldToViewportPoint(point);
+            return new Vector2(view.x * canvas.x, (1f - view.y) * canvas.y);
+        }
+
+        internal Vector3 ExitPositionForTests => extractionDevice.position;
+
         internal void PlacePlayerForTests(Vector3 position) => player.position = position;
 
         internal bool LaserDisabled(int index) => gates[index].Disabled;

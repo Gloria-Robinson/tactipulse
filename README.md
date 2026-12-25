@@ -121,9 +121,9 @@ Gamepad input may be added after keyboard play is stable. Mobile touch controls 
 
 ## Automated tests
 
-Game rules live in the `TactiPulse` assembly as plain C# with no scene objects, and are covered by 47 EditMode tests in `Assets/TactiPulse/Tests/EditMode`: run clock transitions, score components and multipliers, streaks, title rule order, leaderboard ranking and tie-breaks, the three-minute limit for every difficulty, arena difficulty ordering, country search, map layouts, the shared leaderboard format and cover hit detection.
+Game rules live in the `TactiPulse` assembly as plain C# with no scene objects, and are covered by 58 EditMode tests in `Assets/TactiPulse/Tests/EditMode`: run clock transitions, score components and multipliers, streaks, title rule order, leaderboard ranking and tie-breaks, the three-minute limit for every difficulty, arena difficulty ordering, country search, map layouts, the shared leaderboard format and cover hit detection.
 
-A further 10 PlayMode tests in `Assets/TactiPulse/Tests/PlayMode` load the real booth scene and drive it with simulated keyboard input: WASD and arrow movement, preview freeze, arena progression, all nine maps, music switching, a full run landing on the leaderboard, and every reset path (`Enter`, `R`, `F10`, `Shift+F12`). Real booth scores are backed up and restored around each test.
+A further 22 PlayMode tests in `Assets/TactiPulse/Tests/PlayMode` load the real booth scene and drive it with simulated keyboard input: WASD and arrow movement, preview freeze, arena progression, all nine maps, soldiers and exit staying clear of the HUD on four screen shapes, music switching, a full run landing on the leaderboard, and every reset path (`Enter`, `R`, `F10`, `Shift+F12`). Real booth scores are backed up and restored around each test.
 
 Run them from **Window > General > Test Runner**, or headless:
 
@@ -225,7 +225,9 @@ Using Rider and JetBrains Air is part of the documented hackathon workflow; it d
 
 ## Project status
 
-TactiPulse now has a playable first arena vertical slice in Unity. It includes the approved top-down sci-fi arena, an operative, three moving hostile soldiers, cover-aware targeting and projectiles, hit markers, muzzle/impact feedback, a damaging red hazard, suit energy, and a green extraction objective. The current slice is the implementation baseline for team testing and fine-tuning; Preview/Execute state management, scoring, parry timing, and the full three-arena run remain roadmap work.
+TactiPulse is playable from start to finish: home screen, nine maps, name and difficulty, three arenas per run with Preview and Execute, scoring, results, and local and shared leaderboards. Remaining work is polish, deploying the current Web build, the demo video and the submission texts.
+
+The live camera and the HUD are designed together. Soldiers can reach the top left and bottom right of the screen, so HUD blocks stay in the top right and bottom left (`TactiPulseHudLayout.cs`), and the camera keeps the exit and every living soldier in view.
 
 ## Getting started
 

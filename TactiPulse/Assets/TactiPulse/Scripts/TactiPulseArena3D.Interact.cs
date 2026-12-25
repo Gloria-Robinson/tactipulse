@@ -514,7 +514,7 @@ namespace TactiPulse
             if (preview) return;
 
             // Ammo beside the energy panel.
-            var rect = new Rect(212f, height - 108f, 170f, 70f);
+            var rect = TactiPulseHudLayout.Ammo(height);
             DrawPanel(rect, ammo.Empty || ammo.Low ? Red : TactiPulseTheme.Gold,
                 ammo.Reloading ? "RELOADING" : ammo.Empty ? "NO AMMO" : $"AMMO  {ammo.Loaded} / {ammo.Reserve}");
             var pip = (rect.width - 100f) / AmmoClip.MagazineSize;

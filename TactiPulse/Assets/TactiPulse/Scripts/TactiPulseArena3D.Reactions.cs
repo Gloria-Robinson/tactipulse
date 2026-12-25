@@ -95,13 +95,12 @@ namespace TactiPulse
         {
             if (stats.Streak > 1)
             {
-                // Combo on the side away from the score.
-                var left = Map.Mirrored ? 32f : width - 202f;
-                var style = new GUIStyle(numberStyle) { alignment = Map.Mirrored ? TextAnchor.MiddleLeft : TextAnchor.MiddleRight, fontSize = 24 };
-                GUI.Label(new Rect(left, 50f, 170f, 32f), $"COMBO x{stats.Streak}", style);
-                var fill = 170f * Mathf.Clamp01(comboTimer / TactiPulseInteractionRules.ComboSeconds);
-                DrawRect(new Rect(left, 86f, 170f, 4f), TactiPulseTheme.Bone.WithAlpha(0.15f));
-                DrawRect(new Rect(Map.Mirrored ? left : left + 170f - fill, 86f, fill, 4f), TactiPulseTheme.Gold);
+                var combo = TactiPulseHudLayout.Combo(width);
+                var style = new GUIStyle(numberStyle) { alignment = TextAnchor.MiddleRight, fontSize = 24 };
+                GUI.Label(new Rect(combo.x, combo.y, combo.width, 32f), $"COMBO x{stats.Streak}", style);
+                var fill = combo.width * Mathf.Clamp01(comboTimer / TactiPulseInteractionRules.ComboSeconds);
+                DrawRect(new Rect(combo.x, combo.yMax - 4f, combo.width, 4f), TactiPulseTheme.Bone.WithAlpha(0.15f));
+                DrawRect(new Rect(combo.xMax - fill, combo.yMax - 4f, fill, 4f), TactiPulseTheme.Gold);
             }
             if (calloutTimer <= 0f) return;
             var age = CalloutSeconds - calloutTimer;

@@ -33,7 +33,7 @@ Event booths need games a stranger understands in seconds but still wants to rep
 - **C#** gameplay split into a pure rules assembly (run clock, scoring, titles, leaderboard, difficulty, countries) and a presentation layer (theme tokens, HUD widget kit, procedural audio).
 - Arenas and difficulty are **data**: three authored arenas × three multiplier profiles.
 - **Unity Input System** for keyboard and mouse.
-- **Automated tests:** 47 EditMode tests on game rules and 10 PlayMode tests that drive the real scene with simulated keyboard input (movement, arena progression, full runs, every booth reset).
+- **Automated tests:** 58 EditMode tests on game rules and 22 PlayMode tests that drive the real scene with simulated keyboard input (movement, arena progression, full runs, every booth reset).
 - **JetBrains tooling:** `[FILL IN — summarise from docs/JETBRAINS_CASE_STUDY.md]`
 
 ## Challenges we ran into

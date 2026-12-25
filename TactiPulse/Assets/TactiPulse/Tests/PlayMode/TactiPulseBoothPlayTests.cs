@@ -126,6 +126,80 @@ namespace TactiPulse.PlayTests
             }
         }
 
+        private static readonly float[] ScreenShapes = { 4f / 3f, 16f / 10f, 16f / 9f, 21f / 9f };
+
+        [UnityTest]
+        public IEnumerator LiveCamera_ShowsSoldiersAndExit_ClearOfTheHud()
+        {
+            var problems = new List<string>();
+            for (var map = 0; map < TactiPulseMaps.All.Length; map++)
+            {
+                yield return LoadBooth();
+                Arena().ChooseMapForTests(map);
+                Arena().StartRunForTests("VIEW", Difficulty.Operative);
+                for (var stage = 0; stage < TactiPulseArenaStages.All.Length; stage++)
+                {
+                    Arena().SkipPreviewForTests();
+                    yield return Frames(3);
+                    foreach (var aspect in ScreenShapes)
+                    {
+                        Arena().FrameForTests(aspect);
+                        var place = $"{TactiPulseMaps.All[map].Name} arena {stage + 1} at {aspect:0.00}";
+                        CheckVisible(Arena().ExitPositionForTests, 0.5f, aspect, place + " exit", problems);
+                        foreach (var unit in Arena().LivingUnitPositionsForTests())
+                            CheckVisible(unit, 2.35f, aspect, place + " soldier", problems);
+                    }
+                    Arena().ForceExtractionForTests();
+                    yield return Frames(2);
+                }
+                TactiPulseLeaderboard.Clear();
+            }
+            Assert.IsEmpty(problems, $"{problems.Count} hidden:\n" + string.Join("\n", problems));
+        }
+
+        [UnityTest]
+        public IEnumerator LiveCamera_KeepsPlayerAndExitVisible_FromEveryCorner([Values(0, 1)] int map)
+        {
+            yield return LoadBooth();
+            Arena().ChooseMapForTests(map);
+            Arena().StartRunForTests("CORNER", Difficulty.Operative);
+            Arena().SkipPreviewForTests();
+            yield return Frames(2);
+            var problems = new List<string>();
+            foreach (var x in new[] { TactiPulseArenaConfig.UnitMinX, TactiPulseArenaConfig.UnitMaxX })
+                foreach (var z in new[] { TactiPulseArenaConfig.UnitMinZ, TactiPulseArenaConfig.UnitMaxZ })
+                    foreach (var aspect in ScreenShapes)
+                    {
+                        Arena().PlacePlayerForTests(new Vector3(x, 0f, z));
+                        Arena().FrameForTests(aspect);
+                        var place = $"map {map}, player at {x:0.0},{z:0.0}, {aspect:0.00}";
+                        CheckVisible(Arena().PlayerPosition, 2.35f, aspect, place + " player", problems);
+                        CheckVisible(Arena().ExitPositionForTests, 0.5f, aspect, place + " exit", problems);
+                    }
+            Assert.IsEmpty(problems, $"{problems.Count} hidden:\n" + string.Join("\n", problems));
+        }
+
+        /// <summary>Feet, chest and head must be on screen and outside every HUD block.</summary>
+        private static void CheckVisible(Vector3 feet, float height, float aspect, string what, List<string> problems)
+        {
+            var canvas = TactiPulseUiScale.VirtualSize(1080f * aspect, 1080f);
+            var screen = new Rect(Vector2.zero, canvas);
+            var blocks = new[]
+            {
+                TactiPulseHudLayout.Timer(canvas.x), TactiPulseHudLayout.Status(canvas.x),
+                TactiPulseHudLayout.Energy(canvas.y), TactiPulseHudLayout.Ammo(canvas.y)
+            };
+            for (var i = 0; i < 3; i++)
+            {
+                var point = Arena().HudPointForTests(feet + Vector3.up * (height * i * 0.5f), canvas);
+                var hidden = !screen.Contains(point);
+                foreach (var block in blocks) hidden |= block.Contains(point);
+                if (!hidden) continue;
+                problems.Add($"{what} at {point}");
+                return;
+            }
+        }
+
         [UnityTest]
         public IEnumerator Retry_KeepsTheMap_AndMusicFollowsTheScreen()
         {
