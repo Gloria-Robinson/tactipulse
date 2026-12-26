@@ -47,8 +47,11 @@ namespace TactiPulse
         private const float OverviewSize = 6.7f;
         private const float OverviewRaise = 0.45f;
         private const float ArenaHalfWidth = 10.6f;
-        private const float FollowSize = 5.4f;
-        private const float FollowAmount = 0.6f;
+        private const float FollowSize = 5.9f;
+        private const float FollowHalfWidth = 10.5f;     // Keeps the spawn and the exit on screen together.
+        private const float FollowAcross = 0.25f;
+        private const float FollowUp = 0.6f;
+        private const float SoldierHeight = 2.6f;
 
         private static readonly Quaternion ViewRotation =
             Quaternion.Euler(TactiPulseArenaConfig.CameraPitch, TactiPulseArenaConfig.CameraYaw, 0f);
@@ -617,17 +620,17 @@ namespace TactiPulse
             var overview = onWelcome || runRecorded && !Celebrating && !OperativeFalling || runClock.Phase == RunPhase.Preview;
             var aspect = Mathf.Max(0.5f, arenaCamera.aspect);
             var wide = Mathf.Max(OverviewSize, ArenaHalfWidth / aspect);
-            var size = overview ? wide : Celebrating ? 2.9f : Mathf.Min(wide, FollowSize);
+            var size = overview ? wide : Celebrating ? 2.9f : Mathf.Min(wide, Mathf.Max(FollowSize, FollowHalfWidth / aspect));
             var focus = ViewUp * OverviewRaise;
             if (!overview)
             {
                 var roomX = Mathf.Max(0f, TactiPulseArenaConfig.ArtWidth * 0.5f - size * aspect);
                 var roomY = Mathf.Max(0f, TactiPulseArenaConfig.ArtHeight * 0.5f - size);
-                var follow = Celebrating ? 1f : FollowAmount;
-                var lift = Celebrating ? 0.7f : 0.3f;
-                var x = Mathf.Clamp(Vector3.Dot(player.position, ViewRight) * follow, -roomX, roomX);
-                var y = Mathf.Clamp(Vector3.Dot(player.position, ViewUp) * follow + lift,
-                    TactiPulseArenaConfig.ArtRaise - roomY, TactiPulseArenaConfig.ArtRaise + roomY);
+                var x = Vector3.Dot(player.position, ViewRight) * (Celebrating ? 1f : FollowAcross);
+                var y = Vector3.Dot(player.position, ViewUp) * (Celebrating ? 1f : FollowUp) + (Celebrating ? 0.7f : 0.3f);
+                if (!Celebrating) y = KeepFightInView(y, size, aspect);
+                x = Mathf.Clamp(x, -roomX, roomX);
+                y = Mathf.Clamp(y, TactiPulseArenaConfig.ArtRaise - roomY, TactiPulseArenaConfig.ArtRaise + roomY);
                 focus = ViewRight * x + ViewUp * y;
             }
             var ease = reducedEffects ? 1f : 1f - Mathf.Exp(-4f * Time.deltaTime);
@@ -635,6 +638,26 @@ namespace TactiPulse
             arenaCamera.orthographicSize = Mathf.Lerp(arenaCamera.orthographicSize, size, ease);
             arenaCamera.transform.position = Vector3.Lerp(settled, focus - ViewForward * CameraDistance, ease) + shakeOffset;
             appliedShake = shakeOffset;
+        }
+
+        /// <summary>Moves the view up or down so the exit and every living soldier stay on screen, below the timer.</summary>
+        private float KeepFightInView(float y, float size, float aspect)
+        {
+            var exit = Vector3.Dot(extractionDevice.position, ViewUp);
+            var feet = Vector3.Dot(player.position, ViewUp);
+            var highest = Mathf.Max(exit + 0.9f, feet + SoldierHeight * ViewUp.y);
+            var lowest = Mathf.Min(exit - 0.4f, feet);
+            foreach (var enemy in enemies)
+            {
+                if (!enemy.Alive) continue;
+                feet = Vector3.Dot(enemy.Root.position, ViewUp);
+                highest = Mathf.Max(highest, feet + SoldierHeight * ViewUp.y);
+                lowest = Mathf.Min(lowest, feet);
+            }
+            var canvas = TactiPulseUiScale.VirtualSize(aspect * 1000f, 1000f);
+            var timerSpace = TactiPulseHudLayout.TopInset / canvas.y * size * 2f;
+            y = Mathf.Max(y, highest + timerSpace - size);
+            return Mathf.Min(y, lowest - 0.3f + size);
         }
 
         private GameObject CreatePrimitive(PrimitiveType type, string label, Transform parent, Vector3 localPosition,
@@ -827,25 +850,15 @@ namespace TactiPulse
             }
             DrawWeather(width, height, 0.75f);
             // Dark bands keep the HUD readable over bright arenas such as snow.
-            hud.FadeDown(new Rect(0f, 0f, width, 130f), TactiPulseTheme.Coal.WithAlpha(0.88f));
+            hud.FadeDown(new Rect(0f, 0f, width, 100f), TactiPulseTheme.Coal.WithAlpha(0.8f));
             hud.FadeUp(new Rect(0f, height - 130f, width, 130f), TactiPulseTheme.Coal.WithAlpha(0.8f));
             DrawFrame(width, height);
-            GUI.Label(new Rect(width * 0.5f - 220f, 18f, 440f, 20f), "SECURITY LVL 03  |  COMBAT LINK ACTIVE", microStyle);
-            GUI.Label(new Rect(width * 0.5f - 140f, 37f, 280f, 42f), HudTimerText(), titleStyle);
-            GUI.Label(new Rect(32f, 29f, 300f, 18f), $"{Map.Name} // ARENA {stageIndex + 1:00}/{TactiPulseArenaStages.All.Length:00} // {Stage.Name}", microStyle);
-            GUI.Label(new Rect(width - 332f, 29f, 300f, 18f), $"HOSTILES {ActiveEnemyCount:00} // SIGNAL STABLE", microStyle);
-            DrawPanel(new Rect(32f, height - 108f, 170f, 70f), health < LowEnergyThreshold ? Red : Mint, $"ENERGY  {health:000}");
+            var timer = TactiPulseHudLayout.Timer(width);
+            GUI.Label(new Rect(timer.center.x - 140f, timer.y, 280f, timer.height), HudTimerText(), titleStyle);
+            DrawStatus(TactiPulseHudLayout.Status(width));
+            DrawPanel(TactiPulseHudLayout.Energy(height), health < LowEnergyThreshold ? Red : Mint, $"ENERGY  {health:000}");
             DrawRect(new Rect(118f, height - 95f, 72f, 10f), TactiPulseTheme.Bone.WithAlpha(0.16f));
             DrawRect(new Rect(118f, height - 95f, 72f * health / 100f, 10f), health < LowEnergyThreshold ? Red : Mint);
-            if (!onWelcome)
-            {
-                // Mirrored maps extract at the top left, so the score moves right to keep the core clear.
-                var right = new GUIStyle(numberStyle) { alignment = TextAnchor.MiddleRight };
-                var scoreRect = new Rect(Map.Mirrored ? width - 332f : 32f, 52f, 300f, 30f);
-                GUI.Label(scoreRect, $"SCORE {TactiPulseScoreRules.Score(stats, profile.ScoreMultiplier):N0}", Map.Mirrored ? right : numberStyle);
-            }
-            DrawPanel(new Rect(width - 252f, height - 108f, 220f, 70f), ActiveEnemyCount == 0 ? Lime : Red,
-                ActiveEnemyCount == 0 ? "REACH EXTRACTION" : "THREATS ACTIVE");
             if (runClock.Phase != RunPhase.Preview)
             {
                 GUI.Label(new Rect(width * 0.5f - 230f, height - 74f, 460f, 18f), ControlsHint(true), microStyle);
@@ -877,6 +890,24 @@ namespace TactiPulse
             DrawScreenFx(width, height);
             hud.Transition(width, height, transitionTimer, reducedEffects);
             GUI.matrix = previous;
+        }
+
+        /// <summary>Arena, score and objective, together in the corner that no soldier can reach.</summary>
+        private void DrawStatus(Rect rect)
+        {
+            var small = new GUIStyle(microStyle) { alignment = TextAnchor.MiddleRight };
+            var score = new GUIStyle(numberStyle) { alignment = TextAnchor.MiddleRight };
+            var clear = ActiveEnemyCount == 0;
+            var objective = new GUIStyle(small) { normal = { textColor = clear ? Lime : Hex("FF6B62") } };
+            var place = $"{Map.Name} // ARENA {stageIndex + 1:00}/{TactiPulseArenaStages.All.Length:00} // {Stage.Name}";
+            // Dark plate: red and green text disappear on bright art such as snow.
+            var plate = small.CalcSize(new GUIContent(place)).x + 18f;
+            DrawRect(new Rect(rect.xMax - plate + 8f, rect.y - 2f, plate, rect.height + 2f), TactiPulseTheme.Coal.WithAlpha(0.6f));
+            GUI.Label(new Rect(rect.x, rect.y, rect.width, 18f), place, small);
+            GUI.Label(new Rect(rect.x, rect.y + 21f, rect.width, 30f),
+                $"SCORE {TactiPulseScoreRules.Score(stats, profile.ScoreMultiplier):N0}", score);
+            GUI.Label(new Rect(rect.x, rect.y + 54f, rect.width, 18f),
+                clear ? "ALL CLEAR // REACH THE EXIT" : $"HOSTILES LEFT {ActiveEnemyCount:00}", objective);
         }
 
         private string ControlsHint(bool first)
@@ -968,7 +999,7 @@ namespace TactiPulse
             var style = new GUIStyle(microStyle) { normal = { textColor = color } };
             var tagWidth = style.CalcSize(new GUIContent(label)).x + 16f;
             var x = Mathf.Clamp(screen.x / scale - tagWidth * 0.5f, 26f, width - tagWidth - 26f);
-            var y = Mathf.Clamp(height - screen.y / scale - 20f, 88f, height - 142f);
+            var y = Mathf.Clamp(height - screen.y / scale - 20f, 66f, height - 142f);
             var rect = new Rect(x, y, tagWidth, 18f);
             DrawRect(rect, TactiPulseTheme.Coal.WithAlpha(0.72f));
             DrawRect(new Rect(rect.x, rect.yMax, rect.width, 2f), color);
